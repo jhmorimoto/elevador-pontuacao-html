@@ -292,7 +292,7 @@
       var STORAGE_KEY = 'elevador-anotador-v1';
       var FONT_SCALE_KEY = 'elevador-font-scale-v1';
       var FONT_SCALE_MIN = 0.8;
-      var FONT_SCALE_MAX = 1.4;
+      var FONT_SCALE_MAX = 2.0;
       var app = document.getElementById('app');
       var newGameButton = document.getElementById('new-game');
       var fontZoomOutButton = document.getElementById('font-zoom-out');
@@ -479,7 +479,8 @@
           var rankClass = place === 0 ? 'rank-first' : place === 1 ? 'rank-second' : 'rank-lower';
           var marker = place === 0 ? '<span class="score-place medal" role="img" aria-label="Primeiro lugar, medalha de ouro">🥇</span>'
             : place === 1 ? '<span class="score-place medal" role="img" aria-label="Segundo lugar, medalha de prata">🥈</span>'
-              : '<span class="score-place">' + (place + 1) + '</span>';
+              : place === 2 ? '<span class="score-place medal" role="img" aria-label="Terceiro lugar, medalha de bronze">🥉</span>'
+                : '<span class="score-place">' + (place + 1) + '</span>';
           return '<div class="score-row ' + rankClass + '">' + marker + '<div class="score-person"><span class="avatar">' + initials(entry.player.name) + '</span><span class="score-name">' + escapeHtml(entry.player.name) + '</span></div><span class="score-value">' + entry.player.score + '</span></div>';
         }).join('') + '</div></section>';
       }
@@ -534,7 +535,8 @@
           var placeClass = index === 0 ? 'podium-first' : index === 1 ? 'podium-second' : 'podium-rest';
           var marker = index === 0 ? '<span class="rank medal" role="img" aria-label="Primeiro lugar, medalha de ouro">🥇</span>'
             : index === 1 ? '<span class="rank medal" role="img" aria-label="Segundo lugar, medalha de prata">🥈</span>'
-              : '<span class="rank">' + (index + 1) + '</span>';
+              : index === 2 ? '<span class="rank medal" role="img" aria-label="Terceiro lugar, medalha de bronze">🥉</span>'
+                : '<span class="rank">' + (index + 1) + '</span>';
           return '<div class="podium-row ' + placeClass + '">' + marker + '<span class="podium-name">' + escapeHtml(entry.player.name) + '</span><span class="podium-score">' + entry.player.score + ' <span class="small muted">pts</span></span></div>';
         }).join('');
         app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' passagens foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div></section></div><aside class="side-column"><section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div>' + renderHistory() + '<p class="footer-line">Elevador · anotador de pontos</p>';
