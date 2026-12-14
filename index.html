@@ -119,6 +119,16 @@
     .score-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     .score-head h3 { margin: 0; }
     .score-head span { color: var(--muted); font-size: calc(11px * var(--font-scale)); }
+    .score-head-copy { display: grid; gap: 2px; }
+    .score-edit-btn { padding: 4px 0 4px 8px; color: var(--teal); background: transparent; border: 0; font-size: calc(10px * var(--font-scale)); font-weight: 750; white-space: nowrap; }
+    .score-edit-btn:hover { color: #126f60; text-decoration: underline; }
+    .game-name-editor { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px; background: #f6f8f9; border: 1px solid var(--line); border-radius: 10px; }
+    .game-name-field { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: center; gap: 7px; color: var(--muted); font-size: calc(10px * var(--font-scale)); font-weight: 700; }
+    .game-name-field input { width: 100%; min-width: 0; min-height: 36px; padding: 0 9px; color: var(--ink); background: #fff; border: 1px solid #d5dde3; border-radius: 8px; outline: none; font-size: calc(12px * var(--font-scale)); font-weight: 650; }
+    .game-name-field input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(26,146,125,.1); }
+    .game-name-actions { display: flex; gap: 7px; margin-top: 3px; }
+    .game-name-actions .btn { min-height: 35px; flex: 1; padding: 0 8px; font-size: calc(11px * var(--font-scale)); }
+    .game-name-error { min-height: 0; margin: 0; color: var(--red); font-size: calc(10px * var(--font-scale)); }
     .score-list { display: grid; }
     .score-row { display: grid; grid-template-columns: 25px minmax(0,1fr) auto; align-items: center; gap: 8px; min-height: 45px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; }
     .score-row + .score-row { margin-top: 4px; }
@@ -303,6 +313,8 @@
       var draftDealer = 0;
       var editingHistoryIndex = null;
       var historyEditDraft = null;
+      var editingGameNames = false;
+      var gameNameDraft = null;
       var fontScale = loadFontScale();
       var game = loadGame();
 
@@ -477,7 +489,11 @@
 
       function renderScoreboard() {
         var players = game.players.map(function (player, index) { return { player: player, index: index }; }).sort(function (a, b) { return b.player.score - a.player.score || a.index - b.index; });
-        return '<section class="panel score-panel"><div class="score-head"><h3>Placar</h3><span>' + (game.history.length ? game.history.length + ' passagem' + (game.history.length === 1 ? '' : 's') + ' concluída' + (game.history.length === 1 ? '' : 's') : 'acumulado') + '</span></div><div class="score-list">' + players.map(function (entry, place) {
+        var editor = editingGameNames ? '<div class="game-name-editor">' + game.players.map(function (player, index) {
+          var value = gameNameDraft ? gameNameDraft[index] : player.name;
+          return '<label class="game-name-field"><span>' + (index + 1) + '.</span><input type="text" maxlength="24" value="' + escapeHtml(value) + '" data-game-player-name="' + index + '" aria-label="Novo nome para ' + escapeHtml(player.name) + '"></label>';
+        }).join('') + '<p id="game-name-error" class="game-name-error" aria-live="polite"></p><div class="game-name-actions"><button class="btn btn-secondary" type="button" data-action="cancel-game-names">Cancelar</button><button class="btn btn-primary" type="button" data-action="save-game-names">Salvar nomes</button></div></div>' : '';
+        return '<section class="panel score-panel"><div class="score-head"><div class="score-head-copy"><h3>Placar</h3><span>' + (game.history.length ? game.history.length + ' passagem' + (game.history.length === 1 ? '' : 's') + ' concluída' + (game.history.length === 1 ? '' : 's') : 'acumulado') + '</span></div>' + (editingGameNames ? '' : '<button class="score-edit-btn" type="button" data-action="edit-game-names">Editar nomes</button>') + '</div>' + editor + '<div class="score-list">' + players.map(function (entry, place) {
           var rankClass = place === 0 ? 'rank-first' : place === 1 ? 'rank-second' : 'rank-lower';
           var marker = place === 0 ? '<span class="score-place medal" role="img" aria-label="Primeiro lugar, medalha de ouro">🥇</span>'
             : place === 1 ? '<span class="score-place medal" role="img" aria-label="Segundo lugar, medalha de prata">🥈</span>'
@@ -489,8 +505,8 @@
       function renderHistory() {
         var items = game.history.map(function (round, roundIndex) {
           var editing = editingHistoryIndex === roundIndex;
-          var dealer = round.dealer || game.players[(game.firstDealer + roundIndex) % game.players.length].name;
           var dealerIdx = Number.isInteger(round.dealerIndex) ? round.dealerIndex : (game.firstDealer + roundIndex) % game.players.length;
+          var dealer = game.players[dealerIdx] ? game.players[dealerIdx].name : (round.dealer || '');
           var draft = editing ? historyEditDraft : null;
           var results = round.results.map(function (result, resultIndex) {
             var playerIndex = Number.isInteger(result.playerIndex) ? result.playerIndex : resultIndex;
@@ -655,6 +671,37 @@
         saveGame();
         render();
       }
+      function beginGameNameEdit() {
+        editingGameNames = true;
+        gameNameDraft = game.players.map(function (player) { return player.name; });
+        render();
+      }
+      function saveGameNames() {
+        var names = gameNameDraft.map(function (name) { return String(name).trim(); });
+        var emptyIndex = names.findIndex(function (name) { return name.length === 0; });
+        if (emptyIndex >= 0) {
+          var error = document.getElementById('game-name-error');
+          if (error) error.textContent = 'Preencha o nome de todos os jogadores.';
+          var emptyInput = app.querySelector('[data-game-player-name="' + emptyIndex + '"]');
+          if (emptyInput) emptyInput.focus();
+          return;
+        }
+        game.players.forEach(function (player, index) { player.name = names[index]; });
+        game.history.forEach(function (round, roundIndex) {
+          var dealerIdx = Number.isInteger(round.dealerIndex) ? round.dealerIndex : (game.firstDealer + roundIndex) % game.players.length;
+          round.dealerIndex = dealerIdx;
+          round.dealer = game.players[dealerIdx].name;
+          round.results.forEach(function (result, resultIndex) {
+            var playerIndex = Number.isInteger(result.playerIndex) ? result.playerIndex : resultIndex;
+            result.playerIndex = playerIndex;
+            if (game.players[playerIndex]) result.name = game.players[playerIndex].name;
+          });
+        });
+        editingGameNames = false;
+        gameNameDraft = null;
+        saveGame();
+        render();
+      }
       function resetGame() {
         if (!window.confirm('Começar um novo jogo? O placar atual será apagado.')) return;
         game = null;
@@ -662,10 +709,18 @@
         draftDealer = 0;
         editingHistoryIndex = null;
         historyEditDraft = null;
+        editingGameNames = false;
+        gameNameDraft = null;
         saveGame(); render();
       }
 
       app.addEventListener('input', function (event) {
+        var gamePlayerIndex = event.target.getAttribute('data-game-player-name');
+        if (gamePlayerIndex !== null && gameNameDraft) {
+          gameNameDraft[Number(gamePlayerIndex)] = event.target.value;
+          var nameError = document.getElementById('game-name-error');
+          if (nameError) nameError.textContent = '';
+        }
         var index = event.target.getAttribute('data-player-name');
         if (index !== null) {
           draftPlayers[Number(index)] = event.target.value;
@@ -719,6 +774,9 @@
         else if (action === 'back-to-wins') { game.phase = 'play'; saveGame(); render(); }
         else if (action === 'back-to-bids') { game.phase = 'bids'; saveGame(); render(); }
         else if (action === 'finish-round') finishRound();
+        else if (action === 'edit-game-names') beginGameNameEdit();
+        else if (action === 'cancel-game-names') { editingGameNames = false; gameNameDraft = null; render(); }
+        else if (action === 'save-game-names') saveGameNames();
         else if (action === 'edit-history') beginHistoryEdit(Number(button.getAttribute('data-round-index')));
         else if (action === 'cancel-history-edit') { editingHistoryIndex = null; historyEditDraft = null; render(); }
         else if (action === 'save-history-edit') saveHistoryEdit();
