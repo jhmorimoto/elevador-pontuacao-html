@@ -468,7 +468,9 @@
 
       function renderPlayPhase() {
         var floor = currentFloor();
-        var rows = game.players.map(function (player, index) {
+        var order = turnOrder();
+        var rows = order.map(function (index) {
+          var player = game.players[index];
           return '<div class="entry-row"><div class="entry-player"><span class="avatar">' + initials(player.name) + '</span><div class="player-name">' + escapeHtml(player.name) + '<span class="player-role">Apostou ' + game.bids[index] + (game.bids[index] === 1 ? ' mão' : ' mãos') + '</span></div></div><div class="win-counter"><span>Ganhou</span>' + renderPointStepper(game.wins[index], floor, null, index, player.name) + '</div></div>';
         }).join('');
         var allEntered = game.wins.every(function (value) { return value !== null; });
@@ -476,7 +478,7 @@
         var sum = game.wins.reduce(function (total, value) { return total + (value === null ? 0 : value); }, 0);
         var valid = allEntered && valuesValid && sum === floor;
         var status = !allEntered ? 'Informe as mãos ganhas por cada jogador.' : !valuesValid ? 'Cada valor deve ficar entre 0 e ' + floor + '.' : sum === floor ? 'Total correto: todas as mãos foram distribuídas.' : 'A soma precisa ser ' + floor + '. Ajuste as mãos ganhas.';
-        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Mãos ganhas</h3><p class="phase-desc">Ao fim do andar, registre quantas mãos cada pessoa levou.</p></div><span class="phase-number">Etapa 2 de 2</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(floor) + ' · apostas fechadas</strong><p>' + game.players.map(function (player, index) { return escapeHtml(player.name) + ' ' + game.bids[index]; }).join(' &nbsp;·&nbsp; ') + '</p></div><button class="btn btn-secondary" style="margin:-7px 0 15px" type="button" data-action="back-to-bids">Corrigir apostas</button><div class="entry-list">' + rows + '</div><div class="form-footer"><div class="sum-box">Mãos registradas<strong>' + sum + ' <span class="muted" style="font-size: calc(12px * var(--font-scale));font-weight:600">de ' + floor + '</span></strong><span class="small">' + status + '</span></div><button class="btn btn-primary" type="button" data-action="review-round" ' + (!valid ? 'disabled' : '') + '>Conferir pontuação <span aria-hidden="true">→</span></button></div></div></section>';
+        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Mãos ganhas</h3><p class="phase-desc">Ao fim do andar, registre quantas mãos cada pessoa levou.</p></div><span class="phase-number">Etapa 2 de 2</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(floor) + ' · apostas fechadas</strong><p>' + order.map(function (index) { return escapeHtml(game.players[index].name) + ' ' + game.bids[index]; }).join(' &nbsp;·&nbsp; ') + '</p></div><button class="btn btn-secondary" style="margin:-7px 0 15px" type="button" data-action="back-to-bids">Corrigir apostas</button><div class="entry-list">' + rows + '</div><div class="form-footer"><div class="sum-box">Mãos registradas<strong>' + sum + ' <span class="muted" style="font-size: calc(12px * var(--font-scale));font-weight:600">de ' + floor + '</span></strong><span class="small">' + status + '</span></div><button class="btn btn-primary" type="button" data-action="review-round" ' + (!valid ? 'disabled' : '') + '>Conferir pontuação <span aria-hidden="true">→</span></button></div></div></section>';
       }
 
       function roundResults() {
