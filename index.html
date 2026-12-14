@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2a">
+  <title>Elevador — anotador de pontos</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182536;
+      --muted: #687789;
+      --paper: #f4f6f7;
+      --card: #ffffff;
+      --line: #e2e7eb;
+      --navy: #142338;
+      --navy-soft: #1d3049;
+      --teal: #1a927d;
+      --teal-light: #e5f5f1;
+      --gold: #e8b85a;
+      --red: #c94c4c;
+      --shadow: 0 14px 38px rgba(27, 43, 61, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      color: #fff;
+      background: var(--navy);
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .topbar-inner, .page { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar-inner { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark { width: 42px; height: 42px; flex: 0 0 auto; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -.02em; font-weight: 750; }
+    .brand p { margin: 2px 0 0; color: #aebccc; font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .top-note { color: #adbac8; font-size: 12px; }
+    .page { padding: 34px 0 56px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 22px; align-items: start; }
+    .main-column, .side-column { min-width: 0; display: grid; gap: 18px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+    .panel-pad { padding: 25px; }
+    .eyebrow { margin: 0 0 7px; color: var(--teal); text-transform: uppercase; font-size: 11px; letter-spacing: .12em; font-weight: 800; }
+    h2, h3, p { margin-top: 0; }
+    h2 { margin-bottom: 8px; font-size: clamp(23px, 3vw, 31px); letter-spacing: -.035em; line-height: 1.15; }
+    h3 { margin-bottom: 6px; font-size: 17px; letter-spacing: -.02em; }
+    .subtle { color: var(--muted); }
+    .small { font-size: 12px; }
+    .muted { color: var(--muted); }
+    .hero { overflow: hidden; position: relative; padding: 25px 28px; color: #fff; background: var(--navy); border-radius: 16px; box-shadow: var(--shadow); }
+    .hero:after { content: ""; position: absolute; width: 240px; height: 240px; right: -80px; top: -130px; border: 1px solid rgba(255,255,255,.1); border-radius: 50%; box-shadow: 0 0 0 30px rgba(255,255,255,.025), 0 0 0 60px rgba(255,255,255,.025); pointer-events: none; }
+    .hero-content { position: relative; z-index: 1; }
+    .hero .eyebrow { color: #76d3bf; }
+    .hero h2 { margin-bottom: 14px; }
+    .hero-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: #d1d9e2; font-size: 13px; }
+    .hero-meta strong { color: #fff; }
+    .meta-dot { color: #74869b; }
+    .progress-track { height: 5px; margin-top: 21px; background: #2d4059; border-radius: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--gold); border-radius: inherit; transition: width .25s ease; }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 22px 24px 0; }
+    .panel-body { padding: 18px 24px 24px; }
+    .phase-title { margin: 0; font-size: 19px; letter-spacing: -.025em; }
+    .phase-desc { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .phase-number { flex: 0 0 auto; padding: 6px 10px; border-radius: 8px; background: #f0f4f6; color: #536274; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .tip { display: flex; gap: 10px; margin: 0 0 17px; padding: 12px 14px; color: #526576; background: #f4f8f9; border: 1px solid #e7eef0; border-radius: 10px; font-size: 12px; }
+    .tip-icon { color: var(--teal); font-size: 15px; font-weight: 800; }
+    .entry-list { display: grid; gap: 8px; }
+    .entry-row { min-height: 67px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 11px; transition: border .15s, background .15s; }
+    .entry-row:focus-within { border-color: #79bcae; background: #fbfefd; }
+    .entry-row.is-disabled { opacity: .53; background: #fafbfc; }
+    .entry-player { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .order-badge, .avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; color: #466172; background: #edf3f4; border-radius: 10px; font-size: 12px; font-weight: 800; }
+    .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+    .player-role { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+    .select-wrap { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+    select, input[type="text"] { min-height: 42px; color: var(--ink); background-color: #fff; border: 1px solid #d5dde3; border-radius: 9px; outline: none; }
+    select { min-width: 80px; padding: 0 30px 0 12px; font-weight: 700; }
+    select:focus, input[type="text"]:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(26,146,125,.13); }
+    select:disabled { cursor: not-allowed; background-color: #f1f3f4; }
+    .forbidden { display: block; margin-top: 3px; color: var(--red); font-size: 10px; text-align: right; }
+    .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .sum-box { color: var(--muted); font-size: 12px; }
+    .sum-box strong { display: block; color: var(--ink); font-size: 17px; }
+    .btn { min-height: 43px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid transparent; border-radius: 9px; font-weight: 750; font-size: 13px; transition: transform .12s, background .12s, opacity .12s; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { cursor: not-allowed; opacity: .42; }
+    .btn-primary { color: #fff; background: var(--teal); }
+    .btn-primary:hover:not(:disabled) { background: #167e6c; }
+    .btn-secondary { color: #34465a; background: #fff; border-color: #d8e0e5; }
+    .btn-quiet { color: #d5dee7; background: transparent; border-color: #41536a; }
+    .btn-danger { color: #a53e3e; background: #fff; border-color: #efd0d0; }
+    .score-panel { padding: 20px 20px 15px; }
+    .score-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .score-head h3 { margin: 0; }
+    .score-head span { color: var(--muted); font-size: 11px; }
+    .score-list { display: grid; }
+    .score-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; min-height: 45px; border-top: 1px solid #edf0f2; }
+    .score-person { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .avatar { width: 29px; height: 29px; border-radius: 9px; font-size: 10px; }
+    .score-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; }
+    .score-value { font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .history { padding: 18px 20px; }
+    .history h3 { margin: 0 0 10px; }
+    .history-empty { margin: 0; color: var(--muted); font-size: 12px; }
+    .history-list { display: grid; gap: 7px; max-height: 310px; overflow: auto; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; background: #f6f8f9; border-radius: 8px; font-size: 11px; }
+    .history-item strong { display: block; font-size: 12px; }
+    .history-item span { color: var(--muted); }
+    .setup-visual { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .setup-art { width: 118px; height: 128px; flex: 0 0 auto; }
+    .setup-copy { max-width: 570px; }
+    .setup-copy p { margin-bottom: 0; color: var(--muted); }
+    .setup-card { margin-top: 20px; padding: 22px 24px; }
+    .setup-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .setup-heading h3 { margin: 0; }
+    .count-pill { padding: 5px 9px; color: #56687a; background: #f0f4f6; border-radius: 99px; font-size: 11px; font-weight: 750; }
+    .player-setup-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .name-field { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+    .name-field input { width: 100%; min-width: 0; min-height: 35px; padding: 0 4px; border: 0; outline: 0; font-size: 13px; font-weight: 650; }
+    .name-field input:focus { box-shadow: none; }
+    .name-field:focus-within { border-color: #79bcae; box-shadow: 0 0 0 3px rgba(26,146,125,.1); }
+    .setup-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 19px; }
+    .setup-select { display: grid; gap: 5px; min-width: 210px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .setup-select select { width: 100%; }
+    .setup-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .floor-note { max-width: 310px; color: var(--muted); font-size: 11px; }
+    .round-summary { margin-bottom: 18px; padding: 14px 16px; background: #f6f8f9; border-radius: 10px; }
+    .round-summary strong { font-size: 14px; }
+    .round-summary p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .result-table { display: grid; }
+    .result-head, .result-row { display: grid; grid-template-columns: minmax(0,1fr) 62px 62px 82px; align-items: center; gap: 8px; padding: 10px 8px; }
+    .result-head { color: var(--muted); border-bottom: 1px solid var(--line); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; font-weight: 750; }
+    .result-head span:not(:first-child), .result-row > span:not(:first-child) { text-align: center; }
+    .result-row { border-bottom: 1px solid #edf0f2; font-size: 12px; }
+    .result-row:last-child { border-bottom: 0; }
+    .delta { font-weight: 800; }
+    .positive { color: var(--teal); }
+    .negative { color: var(--red); }
+    .action-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .final-banner { padding: 26px; color: #fff; background: var(--navy); border-radius: 16px; }
+    .final-banner .eyebrow { color: #76d3bf; }
+    .final-banner h2 { margin-bottom: 5px; }
+    .podium { display: grid; gap: 8px; margin-top: 19px; }
+    .podium-row { display: flex; align-items: center; gap: 12px; padding: 13px 15px; background: #f8fafb; border: 1px solid var(--line); border-radius: 10px; }
+    .rank { width: 28px; height: 28px; display: grid; place-items: center; color: #85621e; background: #fbf1d9; border-radius: 50%; font-size: 12px; font-weight: 850; }
+    .podium-row:nth-child(n+4) .rank { color: #657484; background: #edf1f3; }
+    .podium-name { flex: 1; font-weight: 750; }
+    .podium-score { font-size: 17px; font-weight: 850; }
+    .finished-history { margin-top: 20px; }
+    .footer-line { margin-top: 17px; color: #8492a1; text-align: center; font-size: 11px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: minmax(0,1fr) 270px; gap: 14px; }
+      .panel-pad { padding: 21px; }
+    }
+    @media (max-width: 700px) {
+      .topbar-inner, .page { width: min(100% - 26px, 560px); }
+      .topbar-inner { min-height: 68px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .brand h1 { font-size: 16px; }
+      .brand p, .top-note { display: none; }
+      .page { padding-top: 20px; }
+      .layout { grid-template-columns: 1fr; }
+      .side-column { grid-template-columns: 1fr; }
+      .hero { padding: 22px; }
+      .panel-head { padding: 19px 18px 0; }
+      .panel-body { padding: 16px 18px 19px; }
+      .setup-visual { align-items: flex-start; }
+      .setup-art { width: 82px; height: 95px; }
+      .setup-card { padding: 19px 17px; }
+      .player-setup-list { grid-template-columns: 1fr; }
+      .setup-footer { align-items: flex-start; flex-direction: column; }
+      .setup-footer .btn { width: 100%; }
+      .floor-note { max-width: none; }
+    }
+    @media (max-width: 440px) {
+      .entry-row { gap: 8px; padding: 9px; }
+      .entry-player { gap: 8px; }
+      .order-badge { width: 30px; height: 30px; }
+      .select-wrap { gap: 4px; }
+      select { min-width: 68px; padding-left: 9px; }
+      .form-footer, .action-row { align-items: stretch; flex-direction: column; }
+      .form-footer .btn, .action-row .btn { width: 100%; }
+      .result-head, .result-row { grid-template-columns: minmax(0,1fr) 43px 43px 66px; gap: 4px; padding-left: 3px; padding-right: 3px; }
+      .result-row { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" role="img" aria-label="Ícone de elevador e cartas">
+          <rect x="4" y="4" width="40" height="40" rx="12" fill="#203650" stroke="#49617b"/>
+          <path d="M15 13h18v22H15z" fill="#f6f7f6" rx="2"/>
+          <path d="M24 16v16M18 18h3v12h-3M27 18h3v12h-3" fill="none" stroke="#1a927d" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M10 11l4-4 4 4M30 39l4 4 4-4" fill="none" stroke="#e8b85a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div><h1>Elevador</h1><p>Anotador de pontos</p></div>
+      </div>
+      <div class="top-actions"><span class="top-note">Um andar de cada vez.</span><button id="new-game" class="btn btn-quiet" type="button" hidden>Novo jogo</button></div>
+    </div>
+  </header>
+  <main id="app" class="page" aria-live="polite"></main>
+
+  <script>
+    (function () {
+      'use strict';
+      var STORAGE_KEY = 'elevador-anotador-v1';
+      var app = document.getElementById('app');
+      var newGameButton = document.getElementById('new-game');
+      var draftPlayers = ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'];
+      var draftDealer = 0;
+      var game = loadGame();
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (char) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
+        });
+      }
+      function loadGame() {
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          return saved ? JSON.parse(saved) : null;
+        } catch (error) { return null; }
+      }
+      function saveGame() {
+        if (game) localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+        else localStorage.removeItem(STORAGE_KEY);
+      }
+      function ordinal(number) { return number + 'º'; }
+      function initials(name) {
+        return String(name).trim().split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join('').toUpperCase() || '?';
+      }
+      function range(max) {
+        var values = [];
+        for (var i = 0; i <= max; i += 1) values.push(i);
+        return values;
+      }
+      function floorLabel(floor) { return ordinal(floor) + ' andar'; }
+      function currentFloor() { return game.rounds[game.roundIndex]; }
+      function dealerIndex() { return (game.firstDealer + game.roundIndex) % game.players.length; }
+      function turnOrder() {
+        var order = [];
+        var dealer = dealerIndex();
+        for (var step = 1; step <= game.players.length; step += 1) order.push((dealer + step) % game.players.length);
+        return order;
+      }
+      function forbiddenDealerBid() {
+        var dealer = dealerIndex();
+        var bids = game.bids;
+        for (var i = 0; i < bids.length; i += 1) if (i !== dealer && bids[i] === null) return null;
+        var sum = bids.reduce(function (total, value, index) { return index === dealer ? total : total + (value || 0); }, 0);
+        var prohibited = currentFloor() - sum;
+        return prohibited >= 0 && prohibited <= currentFloor() ? prohibited : null;
+      }
+      function totals() { return game.players.reduce(function (sum, player) { return sum + player.score; }, 0); }
+      function setGame(next) { game = next; saveGame(); render(); }
+      function phaseName() {
+        return game.phase === 'bids' ? 'Fase de apostas' : game.phase === 'play' ? 'Fase de jogo' : 'Conferência';
+      }
+
+      function renderSetup() {
+        newGameButton.hidden = true;
+        var playerFields = draftPlayers.map(function (name, index) {
+          return '<label class="name-field"><span class="avatar">' + initials(name) + '</span><span class="sr-only">Nome do jogador ' + (index + 1) + '</span><input type="text" maxlength="24" value="' + escapeHtml(name) + '" data-player-name="' + index + '" aria-label="Nome do jogador ' + (index + 1) + '"></label>';
+        }).join('');
+        var dealerOptions = draftPlayers.map(function (name, index) {
+          var label = name.trim() || ('Jogador ' + (index + 1));
+          return '<option value="' + index + '" ' + (draftDealer === index ? 'selected' : '') + '>' + escapeHtml(label) + '</option>';
+        }).join('');
+        var count = draftPlayers.length;
+        var maxFloor = Math.floor(51 / count);
+        app.innerHTML = '<div class="layout"><section class="main-column">' +
+          '<div class="panel panel-pad"><div class="setup-visual"><div class="setup-copy"><p class="eyebrow">Bem-vindos à mesa</p><h2>O elevador está pronto para subir.</h2><p>Cadastre a turma e acompanhe apostas, mãos e pontos em cada rodada. O placar fica salvo neste dispositivo.</p></div>' +
+          '<svg class="setup-art" viewBox="0 0 130 140" role="img" aria-label="Desenho de um elevador com cartas"><rect x="22" y="15" width="82" height="110" rx="12" fill="#eaf4f2"/><rect x="32" y="25" width="62" height="91" rx="7" fill="#fff" stroke="#c9ded9" stroke-width="2"/><path d="M63 27v87" stroke="#c9ded9" stroke-width="2"/><path d="M60 72l-6-7h12zM66 82l6 7H60z" fill="#1a927d"/><rect x="8" y="35" width="35" height="48" rx="5" transform="rotate(-12 8 35)" fill="#fff" stroke="#d7dee4" stroke-width="2"/><text x="17" y="54" fill="#c94c4c" font-size="12" font-weight="700">A</text><text x="23" y="70" fill="#c94c4c" font-size="13">♥</text><rect x="87" y="58" width="34" height="47" rx="5" transform="rotate(12 87 58)" fill="#fff" stroke="#d7dee4" stroke-width="2"/><text x="99" y="77" fill="#213c53" font-size="12" font-weight="700">K</text><text x="104" y="94" fill="#213c53" font-size="12">♠</text><circle cx="63" cy="9" r="3" fill="#e8b85a"/></svg></div></div>' +
+          '<div class="panel setup-card"><div class="setup-heading"><h3>Quem vai jogar?</h3><span class="count-pill">' + count + ' de 10 jogadores</span></div><div class="player-setup-list">' + playerFields + '</div>' +
+          '<div class="setup-controls">' +
+          (count > 2 ? '<button class="btn btn-secondary" type="button" data-action="remove-player">− &nbsp; Remover jogador</button>' : '') +
+          (count < 10 ? '<button class="btn btn-secondary" type="button" data-action="add-player">+ &nbsp; Adicionar jogador</button>' : '') +
+          '<label class="setup-select">Quem embaralha no primeiro andar?<select id="first-dealer">' + dealerOptions + '</select></label></div>' +
+          '<div class="setup-footer"><div class="floor-note">Com ' + count + ' jogadores, o jogo sobe até o ' + maxFloor + 'º andar e depois desce. São ' + (maxFloor * 2 - 1) + ' rodadas no total.</div><button class="btn btn-primary" type="button" data-action="start-game">Começar jogo <span aria-hidden="true">→</span></button></div></div>' +
+          '</section><aside class="side-column"><div class="panel score-panel"><div class="score-head"><h3>Como funciona</h3><span>resumo rápido</span></div><div class="small subtle">A cada rodada, anote as apostas antes das mãos. O último a apostar é quem dá as cartas e não pode fechar uma soma igual ao andar.</div><div style="height:12px"></div><div class="small subtle">Acertou a aposta: ganha a aposta + 3 pontos. Errou: perde a quantidade de mãos que ganhou.</div></div><div class="panel history"><h3>Um jogo, uma tela</h3><p class="history-empty">O elevador percorre todos os andares até o topo e volta ao térreo. O placar acompanha a pontuação acumulada da turma.</p></div></aside></div><p class="footer-line">Elevador · anotador de pontos</p>';
+      }
+
+      function renderHero() {
+        var floor = currentFloor();
+        var peak = Math.max.apply(null, game.rounds);
+        var direction = game.roundIndex < peak ? 'Subida' : 'Descida';
+        if (floor === peak) direction = 'Topo';
+        var percent = Math.round((game.roundIndex / game.rounds.length) * 100);
+        return '<section class="hero"><div class="hero-content"><p class="eyebrow">' + phaseName() + ' · ' + direction + '</p><h2>Rodada ' + (game.roundIndex + 1) + ' <span style="color:#9dafc1;font-weight:500">/ ' + game.rounds.length + '</span></h2><div class="hero-meta"><strong>' + floorLabel(floor) + '</strong><span class="meta-dot">•</span><span>' + floor + (floor === 1 ? ' mão' : ' mãos') + ' por jogador</span><span class="meta-dot">•</span><span>Quem dá: <strong>' + escapeHtml(game.players[dealerIndex()].name) + '</strong></span></div><div class="progress-track" aria-label="Progresso do jogo"><div class="progress-fill" style="width:' + percent + '%"></div></div></div></section>';
+      }
+
+      function renderBidPhase() {
+        var order = turnOrder();
+        var forbidden = forbiddenDealerBid();
+        var dealer = dealerIndex();
+        var floor = currentFloor();
+        var rows = order.map(function (playerIndex, position) {
+          var priorReady = order.slice(0, position).every(function (idx) { return game.bids[idx] !== null; });
+          var isDealer = playerIndex === dealer;
+          var disabled = !priorReady;
+          var player = game.players[playerIndex];
+          var options = '<option value="">—</option>' + range(floor).filter(function (value) { return !(isDealer && value === forbidden); }).map(function (value) {
+            return '<option value="' + value + '" ' + (game.bids[playerIndex] === value ? 'selected' : '') + '>' + value + '</option>';
+          }).join('');
+          return '<div class="entry-row ' + (disabled ? 'is-disabled' : '') + '"><div class="entry-player"><span class="order-badge">' + (position + 1) + 'º</span><div class="player-name">' + escapeHtml(player.name) + '<span class="player-role">' + (isDealer ? 'Dá as cartas · último a apostar' : (position === 0 ? 'Abre as apostas' : 'Apostador')) + '</span></div></div><div><label class="select-wrap"><span>Aposta</span><select aria-label="Aposta de ' + escapeHtml(player.name) + '" data-bid="' + playerIndex + '" ' + (disabled ? 'disabled' : '') + '>' + options + '</select></label>' + (isDealer && forbidden !== null ? '<span class="forbidden">Não pode apostar ' + forbidden + '</span>' : '') + '</div></div>';
+        }).join('');
+        var allEntered = game.bids.every(function (value) { return value !== null; });
+        var sum = game.bids.reduce(function (total, value) { return total + (value === null ? 0 : value); }, 0);
+        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Apostas da rodada</h3><p class="phase-desc">Siga a ordem da mesa, começando à esquerda de quem dá as cartas.</p></div><span class="phase-number">Etapa 1 de 2</span></div><div class="panel-body"><div class="tip"><span class="tip-icon">i</span><span>Quem dá as cartas aposta por último. A soma das apostas não pode ser igual ao número do andar, então uma pessoa ficará sem cumprir.</span></div><div class="entry-list">' + rows + '</div><div class="form-footer"><div class="sum-box">Soma das apostas<strong>' + sum + ' <span class="muted" style="font-size:12px;font-weight:600">de ' + floor + '</span></strong></div><button class="btn btn-primary" type="button" data-action="close-bids" ' + (!allEntered ? 'disabled' : '') + '>Confirmar apostas <span aria-hidden="true">→</span></button></div></div></section>';
+      }
+
+      function renderPlayPhase() {
+        var floor = currentFloor();
+        var rows = game.players.map(function (player, index) {
+          return '<div class="entry-row"><div class="entry-player"><span class="avatar">' + initials(player.name) + '</span><div class="player-name">' + escapeHtml(player.name) + '<span class="player-role">Apostou ' + game.bids[index] + (game.bids[index] === 1 ? ' mão' : ' mãos') + '</span></div></div><label class="select-wrap"><span>Ganhou</span><select aria-label="Mãos ganhas por ' + escapeHtml(player.name) + '" data-wins="' + index + '"><option value="">—</option>' + range(floor).map(function (value) { return '<option value="' + value + '" ' + (game.wins[index] === value ? 'selected' : '') + '>' + value + '</option>'; }).join('') + '</select></label></div>';
+        }).join('');
+        var allEntered = game.wins.every(function (value) { return value !== null; });
+        var sum = game.wins.reduce(function (total, value) { return total + (value === null ? 0 : value); }, 0);
+        var valid = allEntered && sum === floor;
+        var status = !allEntered ? 'Informe as mãos ganhas por cada jogador.' : sum === floor ? 'Total correto: todas as mãos foram distribuídas.' : 'A soma precisa ser ' + floor + '. Ajuste as mãos ganhas.';
+        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Mãos ganhas</h3><p class="phase-desc">Ao fim da rodada, registre quantas mãos cada pessoa levou.</p></div><span class="phase-number">Etapa 2 de 2</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(floor) + ' · apostas fechadas</strong><p>' + game.players.map(function (player, index) { return escapeHtml(player.name) + ' ' + game.bids[index]; }).join(' &nbsp;·&nbsp; ') + '</p></div><div class="entry-list">' + rows + '</div><div class="form-footer"><div class="sum-box">Mãos registradas<strong>' + sum + ' <span class="muted" style="font-size:12px;font-weight:600">de ' + floor + '</span></strong><span class="small">' + status + '</span></div><button class="btn btn-primary" type="button" data-action="review-round" ' + (!valid ? 'disabled' : '') + '>Conferir pontuação <span aria-hidden="true">→</span></button></div></div></section>';
+      }
+
+      function roundResults() {
+        return game.players.map(function (player, index) {
+          var won = game.wins[index];
+          var bet = game.bids[index];
+          var delta = won === bet ? bet + 3 : -won;
+          return { index: index, player: player, won: won, bet: bet, delta: delta };
+        });
+      }
+      function renderReview() {
+        var results = roundResults();
+        var lines = results.map(function (item) {
+          return '<div class="result-row"><span><strong>' + escapeHtml(item.player.name) + '</strong></span><span>' + item.bet + '</span><span>' + item.won + '</span><span class="delta ' + (item.delta >= 0 ? 'positive' : 'negative') + '">' + (item.delta > 0 ? '+' : '') + item.delta + '</span></div>';
+        }).join('');
+        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Confira o resultado</h3><p class="phase-desc">Acertou: aposta + 3 pontos. Errou: perde as mãos que ganhou.</p></div><span class="phase-number">Pontuação</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(currentFloor()) + '</strong><p>Revise as mãos antes de atualizar o placar.</p></div><div class="result-table"><div class="result-head"><span>Jogador</span><span>Aposta</span><span>Ganhou</span><span>Pontos</span></div>' + lines + '</div><div class="action-row"><button class="btn btn-secondary" type="button" data-action="back-to-wins">← Corrigir mãos</button><button class="btn btn-primary" type="button" data-action="finish-round">Atualizar placar <span aria-hidden="true">→</span></button></div></div></section>';
+      }
+
+      function renderScoreboard() {
+        var players = game.players.map(function (player, index) { return { player: player, index: index }; }).sort(function (a, b) { return b.player.score - a.player.score || a.index - b.index; });
+        return '<section class="panel score-panel"><div class="score-head"><h3>Placar</h3><span>' + (game.history.length ? game.history.length + ' rodada' + (game.history.length === 1 ? '' : 's') + ' concluída' + (game.history.length === 1 ? '' : 's') : 'acumulado') + '</span></div><div class="score-list">' + players.map(function (entry) {
+          return '<div class="score-row"><div class="score-person"><span class="avatar">' + initials(entry.player.name) + '</span><span class="score-name">' + escapeHtml(entry.player.name) + '</span></div><span class="score-value">' + entry.player.score + '</span></div>';
+        }).join('') + '</div></section>';
+      }
+      function renderHistory() {
+        if (!game.history.length) return '<section class="panel history"><h3>Rodadas anteriores</h3><p class="history-empty">O resultado de cada andar aparece aqui depois de atualizar o placar.</p></section>';
+        var items = game.history.slice().reverse().map(function (round) {
+          return '<div class="history-item"><div><strong>Rodada ' + round.number + ' · ' + floorLabel(round.floor) + '</strong><span>' + round.results.length + ' jogadores</span></div><span>deu: ' + escapeHtml(round.dealer) + '</span></div>';
+        }).join('');
+        return '<section class="panel history"><h3>Rodadas anteriores</h3><div class="history-list">' + items + '</div></section>';
+      }
+      function renderActive() {
+        newGameButton.hidden = false;
+        var phase = game.phase === 'bids' ? renderBidPhase() : game.phase === 'play' ? renderPlayPhase() : renderReview();
+        app.innerHTML = '<div class="layout"><div class="main-column">' + renderHero() + phase + '</div><aside class="side-column">' + renderScoreboard() + renderHistory() + '</aside></div><p class="footer-line">Seus dados ficam salvos neste navegador.</p>';
+      }
+      function renderFinished() {
+        newGameButton.hidden = false;
+        var ranking = game.players.map(function (player, index) { return { player: player, index: index }; }).sort(function (a, b) { return b.player.score - a.player.score || a.index - b.index; });
+        var rows = ranking.map(function (entry, index) {
+          return '<div class="podium-row"><span class="rank">' + (index + 1) + '</span><span class="podium-name">' + escapeHtml(entry.player.name) + '</span><span class="podium-score">' + entry.player.score + ' <span class="small muted">pts</span></span></div>';
+        }).join('');
+        var history = renderHistory();
+        app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' rodadas foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div></section></div><aside class="side-column">' + history + '<section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div><p class="footer-line">Elevador · anotador de pontos</p>';
+      }
+      function render() {
+        if (!game) renderSetup();
+        else if (game.phase === 'finished') renderFinished();
+        else renderActive();
+      }
+
+      function startGame() {
+        var names = draftPlayers.map(function (name, index) { return name.trim() || ('Jogador ' + (index + 1)); });
+        var maxFloor = Math.floor(51 / names.length);
+        var rounds = [];
+        for (var floor = 1; floor <= maxFloor; floor += 1) rounds.push(floor);
+        for (var down = maxFloor - 1; down >= 1; down -= 1) rounds.push(down);
+        game = {
+          players: names.map(function (name) { return { name: name, score: 0 }; }),
+          firstDealer: Math.max(0, Math.min(draftDealer, names.length - 1)),
+          maxFloor: maxFloor,
+          rounds: rounds,
+          roundIndex: 0,
+          phase: 'bids',
+          bids: names.map(function () { return null; }),
+          wins: names.map(function () { return null; }),
+          history: []
+        };
+        setGame(game);
+      }
+      function closeBids() {
+        if (!game.bids.every(function (value) { return value !== null; })) return;
+        var total = game.bids.reduce(function (sum, value) { return sum + value; }, 0);
+        if (total === currentFloor()) return;
+        game.phase = 'play';
+        saveGame(); render();
+      }
+      function reviewRound() {
+        if (!game.wins.every(function (value) { return value !== null; })) return;
+        var sum = game.wins.reduce(function (total, value) { return total + value; }, 0);
+        if (sum !== currentFloor()) return;
+        game.phase = 'review';
+        saveGame(); render();
+      }
+      function finishRound() {
+        var results = roundResults();
+        results.forEach(function (item) { game.players[item.index].score += item.delta; });
+        game.history.push({
+          number: game.roundIndex + 1,
+          floor: currentFloor(),
+          dealer: game.players[dealerIndex()].name,
+          results: results.map(function (item) { return { name: item.player.name, bet: item.bet, won: item.won, delta: item.delta, total: game.players[item.index].score }; })
+        });
+        game.roundIndex += 1;
+        if (game.roundIndex >= game.rounds.length) game.phase = 'finished';
+        else {
+          game.phase = 'bids';
+          game.bids = game.players.map(function () { return null; });
+          game.wins = game.players.map(function () { return null; });
+        }
+        saveGame(); render();
+      }
+      function resetGame() {
+        if (!window.confirm('Começar um novo jogo? O placar atual será apagado.')) return;
+        game = null;
+        draftPlayers = ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'];
+        draftDealer = 0;
+        saveGame(); render();
+      }
+
+      app.addEventListener('input', function (event) {
+        var index = event.target.getAttribute('data-player-name');
+        if (index !== null) {
+          draftPlayers[Number(index)] = event.target.value;
+          var dealerSelect = document.getElementById('first-dealer');
+          if (dealerSelect) {
+            var option = dealerSelect.options[Number(index)];
+            if (option) option.textContent = event.target.value.trim() || ('Jogador ' + (Number(index) + 1));
+          }
+        }
+      });
+      app.addEventListener('change', function (event) {
+        if (event.target.id === 'first-dealer') draftDealer = Number(event.target.value);
+        var bidIndex = event.target.getAttribute('data-bid');
+        if (bidIndex !== null) {
+          game.bids[Number(bidIndex)] = event.target.value === '' ? null : Number(event.target.value);
+          saveGame(); render();
+        }
+        var winsIndex = event.target.getAttribute('data-wins');
+        if (winsIndex !== null) {
+          game.wins[Number(winsIndex)] = event.target.value === '' ? null : Number(event.target.value);
+          saveGame(); render();
+        }
+      });
+      app.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-action]');
+        if (!button) return;
+        var action = button.getAttribute('data-action');
+        if (action === 'add-player' && draftPlayers.length < 10) {
+          draftPlayers.push('Jogador ' + (draftPlayers.length + 1)); renderSetup();
+        } else if (action === 'remove-player' && draftPlayers.length > 2) {
+          draftPlayers.pop(); draftDealer = Math.min(draftDealer, draftPlayers.length - 1); renderSetup();
+        } else if (action === 'start-game') startGame();
+        else if (action === 'close-bids') closeBids();
+        else if (action === 'review-round') reviewRound();
+        else if (action === 'back-to-wins') { game.phase = 'play'; saveGame(); render(); }
+        else if (action === 'finish-round') finishRound();
+        else if (action === 'new-game') resetGame();
+      });
+      newGameButton.addEventListener('click', resetGame);
+      render();
+    }());
+  </script>
+</body>
+</html>
