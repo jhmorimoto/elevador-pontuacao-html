@@ -230,6 +230,8 @@
     .podium-score { font-size: calc(17px * var(--font-scale)); font-weight: 850; }
     .finished-history { margin-top: 20px; }
     .footer-line { margin-top: 17px; color: #8492a1; text-align: center; font-size: calc(11px * var(--font-scale)); }
+    .footer-line a { color: var(--teal); font-weight: 750; text-decoration: none; }
+    .footer-line a:hover { text-decoration: underline; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
     @media (max-width: 850px) {
       .layout { grid-template-columns: minmax(0,1fr) 270px; gap: 14px; }
@@ -427,7 +429,7 @@
           (count < 10 ? '<button class="btn btn-secondary" type="button" data-action="add-player">+ &nbsp; Adicionar jogador</button>' : '') +
           '<label class="setup-select">Quem embaralha no primeiro andar?<select id="first-dealer">' + dealerOptions + '</select></label></div>' +
           '<div class="setup-footer"><div class="floor-note">Com ' + count + ' jogadores, o jogo sobe até o ' + maxFloor + 'º andar e depois desce. São ' + (maxFloor * 2 - 1) + ' passagens no total.</div><button class="btn btn-primary" type="button" data-action="start-game">Começar jogo <span aria-hidden="true">→</span></button></div></div>' +
-          '</section><aside class="side-column"><div class="panel score-panel"><div class="score-head"><h3>Como funciona</h3><span>resumo rápido</span></div><div class="small subtle">A cada andar, anote as apostas antes das mãos. Quem dá as cartas é o dealer último a apostar e não pode fechar uma soma igual ao andar.</div><div style="height:12px"></div><div class="small subtle">Acertou a aposta: ganha a aposta + 3 pontos. Errou: perde a quantidade de mãos que ganhou.</div></div><div class="panel history"><h3>Um jogo, uma tela</h3><p class="history-empty">O elevador percorre todos os andares até o topo e volta ao térreo. O placar acompanha a pontuação acumulada da turma.</p></div></aside></div><p class="footer-line">Elevador · anotador de pontos</p>';
+          '</section><aside class="side-column"><div class="panel score-panel"><div class="score-head"><h3>Como funciona</h3><span>resumo rápido</span></div><div class="small subtle">A cada andar, anote as apostas antes das mãos. Quem dá as cartas é o dealer último a apostar e não pode fechar uma soma igual ao andar.</div><div style="height:12px"></div><div class="small subtle">Acertou a aposta: ganha a aposta + 3 pontos. Errou: perde a quantidade de mãos que ganhou.</div></div><div class="panel history"><h3>Um jogo, uma tela</h3><p class="history-empty">O elevador percorre todos os andares até o topo e volta ao térreo. O placar acompanha a pontuação acumulada da turma.</p></div></aside></div><p class="footer-line">Elevador · anotador de pontos · <a href="https://jhmorimoto.github.io/elevador-pontuacao-html/regras.html">Regras completas</a></p>';
       }
 
       function renderHero() {
@@ -545,7 +547,7 @@
       function renderActive() {
         newGameButton.hidden = false;
         var phase = game.phase === 'bids' ? renderBidPhase() : game.phase === 'play' ? renderPlayPhase() : renderReview();
-        app.innerHTML = '<div class="layout"><div class="main-column">' + renderHero() + phase + '</div><aside class="side-column">' + renderScoreboard() + '</aside></div>' + renderHistory() + '<p class="footer-line">Seus dados ficam salvos neste navegador.</p>';
+        app.innerHTML = '<div class="layout"><div class="main-column">' + renderHero() + phase + '</div><aside class="side-column">' + renderScoreboard() + '</aside></div>' + renderHistory() + '<p class="footer-line">Seus dados ficam salvos neste navegador. · <a href="https://jhmorimoto.github.io/elevador-pontuacao-html/regras.html">Regras completas</a></p>';
       }
       function renderFinished() {
         newGameButton.hidden = false;
@@ -558,7 +560,7 @@
                 : '<span class="rank">' + (index + 1) + '</span>';
           return '<div class="podium-row ' + placeClass + '">' + marker + '<span class="podium-name">' + escapeHtml(entry.player.name) + '</span><span class="podium-score">' + entry.player.score + ' <span class="small muted">pts</span></span></div>';
         }).join('');
-        app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' passagens foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div></section></div><aside class="side-column"><section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div>' + renderHistory() + '<p class="footer-line">Elevador · anotador de pontos</p>';
+        app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' passagens foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div></section></div><aside class="side-column"><section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div>' + renderHistory() + '<p class="footer-line">Elevador · anotador de pontos · <a href="https://jhmorimoto.github.io/elevador-pontuacao-html/regras.html">Regras completas</a></p>';
       }
       function render() {
         if (!game) renderSetup();

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142338">
+  <title>Regras do Elevador</title>
+  <style>
+    :root { color-scheme: light; --ink:#182536; --muted:#687789; --paper:#f4f6f7; --line:#e2e7eb; --navy:#142338; --teal:#1a927d; --gold:#e8b85a; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    a { color:#147b6a; text-underline-offset:3px; }
+    .topbar { color:#fff; background:var(--navy); }
+    .topbar-inner, main { width:min(900px,calc(100% - 36px)); margin:0 auto; }
+    .topbar-inner { min-height:74px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand { display:flex; align-items:center; gap:12px; color:#fff; text-decoration:none; }
+    .brand-icon { width:38px; height:38px; flex:none; }
+    .brand-title { font-size:17px; line-height:1.2; font-weight:800; }
+    .brand-subtitle { margin-top:3px; color:#afbdcc; font-size:11px; }
+    .back-link { padding:8px 12px; color:#e4edf4; border:1px solid #43576f; border-radius:8px; text-decoration:none; font-size:13px; font-weight:700; }
+    .back-link:hover { background:#233a55; }
+    main { padding:35px 0 60px; }
+    .intro { padding:28px 30px; color:#fff; background:var(--navy); border-radius:16px; box-shadow:0 14px 38px rgba(27,43,61,.08); }
+    .eyebrow { margin:0 0 8px; color:#76d3bf; font-size:11px; font-weight:850; letter-spacing:.12em; text-transform:uppercase; }
+    h1 { margin:0; font-size:clamp(29px,5vw,42px); line-height:1.1; letter-spacing:-.04em; }
+    .intro p:last-child { margin:12px 0 0; color:#d1d9e2; }
+    .quick-nav { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; padding:14px 16px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+    .quick-nav a { padding:5px 9px; color:#405263; background:#f4f7f8; border-radius:7px; font-size:12px; font-weight:700; text-decoration:none; }
+    .quick-nav a:hover { color:#126f60; background:#e5f5f1; }
+    .section { margin-top:16px; padding:24px 28px; background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 28px rgba(27,43,61,.05); scroll-margin-top:18px; }
+    h2 { margin:0 0 12px; font-size:22px; line-height:1.25; letter-spacing:-.025em; }
+    h3 { margin:20px 0 7px; font-size:16px; line-height:1.3; }
+    p { margin:9px 0; }
+    ul, ol { padding-left:22px; }
+    li { margin:5px 0; }
+    .callout { margin:14px 0; padding:13px 16px; background:#f2f8f7; border-left:4px solid var(--teal); border-radius:7px; }
+    .callout strong { color:#145f53; }
+    .example { margin:13px 0; padding:15px 17px; background:#f7f8f9; border:1px solid #e8ecef; border-radius:10px; }
+    .example-title { display:block; margin-bottom:5px; font-weight:800; }
+    .example.invalid { background:#fff7f5; border-color:#f0d6cf; }
+    .example.valid { background:#f2f8f7; border-color:#d5eae5; }
+    .table-wrap { overflow-x:auto; margin:12px 0; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { padding:9px 11px; border-bottom:1px solid var(--line); text-align:left; }
+    th { color:#546577; background:#f6f8f9; font-size:11px; letter-spacing:.05em; text-transform:uppercase; }
+    tr:last-child td { border-bottom:0; }
+    .suit { font-size:19px; font-weight:800; white-space:nowrap; }
+    .red { color:#bd4242; }
+    .dark { color:#243749; }
+    .formula { display:block; margin:12px 0; padding:13px; color:#243749; background:#f5f7f8; border-radius:9px; font-weight:800; text-align:center; }
+    .score-good { color:#147b6a; font-weight:850; }
+    .score-bad { color:#bd4242; font-weight:850; }
+    .footer { margin-top:20px; color:#8492a1; text-align:center; font-size:12px; }
+    @media (max-width:600px) {
+      .topbar-inner, main { width:min(100% - 26px,900px); }
+      .topbar-inner { min-height:65px; }
+      .brand-icon { width:34px; height:34px; }
+      .brand-title { font-size:15px; }
+      .back-link { padding:7px 9px; font-size:12px; }
+      main { padding-top:19px; }
+      .intro { padding:23px 20px; }
+      .section { padding:20px 18px; }
+      h2 { font-size:20px; }
+      table { min-width:470px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html">
+        <svg class="brand-icon" viewBox="0 0 48 48" role="img" aria-label="Elevador"><rect x="4" y="4" width="40" height="40" rx="12" fill="#203650" stroke="#49617b"/><path d="M15 13h18v22H15z" fill="#f6f7f6"/><path d="M24 16v16M18 18h3v12h-3M27 18h3v12h-3" fill="none" stroke="#1a927d" stroke-width="1.7" stroke-linecap="round"/><path d="M10 11l4-4 4 4M30 39l4 4 4-4" fill="none" stroke="#e8b85a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><span class="brand-title">Elevador</span><span class="brand-subtitle" style="display:block">Regras do jogo</span></span>
+      </a>
+      <a class="back-link" href="./index.html">Voltar ao anotador</a>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">Guia rápido</p>
+      <h1>Como jogar Elevador</h1>
+      <p>Um jogo de cartas de apostas e vazas. O elevador sobe os andares e depois desce; em cada andar, todos tentam cumprir sua aposta.</p>
+    </section>
+
+    <nav class="quick-nav" aria-label="Nesta página">
+      <a href="#preparacao">Preparação</a><a href="#andares">Andares</a><a href="#apostas">Apostas</a><a href="#jogadas">Jogadas</a><a href="#pontos">Pontuação</a><a href="#fim">Fim do jogo</a>
+    </nav>
+
+    <section class="section" id="preparacao">
+      <h2>1. Preparação</h2>
+      <ul>
+        <li>Use um baralho comum de 52 cartas, sem curingas.</li>
+        <li>Joguem de 2 a 10 pessoas.</li>
+        <li>Escolham quem dará as cartas no primeiro andar.</li>
+        <li>Depois de cada andar, a função de dar as cartas passa para a pessoa à esquerda, no sentido horário.</li>
+      </ul>
+      <p>As cartas têm esta ordem de força: <strong>Ás, Rei, Dama, Valete, 10, 9, 8, 7, 6, 5, 4, 3, 2</strong>. O Ás é a carta mais alta.</p>
+    </section>
+
+    <section class="section" id="andares">
+      <h2>2. Como funciona a subida e a descida</h2>
+      <p>O número do andar determina quantas cartas cada pessoa recebe e quantas jogadas haverá. No 1º andar, cada pessoa recebe 1 carta e há 1 jogada; no 2º, são 2 cartas e 2 jogadas, e assim por diante.</p>
+      <p>O maior andar depende do número de jogadores. É preciso deixar pelo menos uma carta fora da distribuição para revelar o naipe forte. Por isso, o limite é calculado assim:</p>
+      <span class="formula">maior andar = parte inteira de 51 ÷ número de jogadores</span>
+      <div class="table-wrap"><table><thead><tr><th>Jogadores</th><th>Maior andar</th><th>Total de passagens</th></tr></thead><tbody>
+        <tr><td>2</td><td>25</td><td>49</td></tr><tr><td>3</td><td>17</td><td>33</td></tr><tr><td>5</td><td>10</td><td>19</td></tr><tr><td>10</td><td>5</td><td>9</td></tr>
+      </tbody></table></div>
+      <div class="example"><span class="example-title">Exemplo com 5 jogadores</span>O elevador percorre: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10; depois 9, 8, 7, 6, 5, 4, 3, 2 e 1. O maior andar aparece uma vez; os demais são percorridos na subida e na descida.</div>
+      <p>Em cada andar, distribua a cada pessoa tantas cartas quanto indica o andar. Depois, vire uma das cartas restantes. O <strong>naipe</strong> dessa carta é o naipe forte daquele andar; o valor da carta virada não importa.</p>
+      <p>Os naipes são <span class="suit red">♥ Copas</span>, <span class="suit red">♦ Ouros</span>, <span class="suit dark">♣ Paus</span> e <span class="suit dark">♠ Espadas</span>.</p>
+    </section>
+
+    <section class="section" id="apostas">
+      <h2>3. Apostas</h2>
+      <p>Antes de jogar as cartas, cada pessoa aposta quantas jogadas (mãos) acredita que vai ganhar. A aposta pode ser qualquer número entre zero e o andar atual.</p>
+      <p>A primeira aposta é da pessoa à esquerda de quem dá as cartas. As apostas seguem no sentido horário, e quem dá as cartas aposta por último.</p>
+      <div class="callout"><strong>Regra de quem dá:</strong> a soma de todas as apostas não pode ser igual ao número do andar. Assim, pelo menos uma pessoa não conseguirá cumprir a própria aposta.</div>
+      <div class="example valid"><span class="example-title">Exemplo válido no 5º andar</span>Jogador A aposta 2, jogador B aposta 0 e quem dá aposta 1. A soma é 3, diferente de 5; as apostas são válidas.</div>
+      <div class="example invalid"><span class="example-title">Exemplo inválido no 5º andar</span>Jogador A aposta 2 e jogador B aposta 1. Quem dá não pode apostar 2, porque 2 + 1 + 2 = 5. Pode escolher outro valor, como 0, 1, 3, 4 ou 5.</div>
+    </section>
+
+    <section class="section" id="jogadas">
+      <h2>4. Como jogar cada mão</h2>
+      <p>A primeira mão começa com a pessoa à esquerda de quem dá as cartas. A carta que ela joga define o <strong>naipe da vez</strong>. Na mão seguinte, começa quem venceu a mão anterior.</p>
+      <p>Na sua vez, siga estas regras nesta ordem:</p>
+      <ol>
+        <li>Se tiver carta do naipe da vez, jogue uma carta desse naipe.</li>
+        <li>Se não tiver, mas tiver carta do naipe forte do andar, jogue uma carta desse naipe.</li>
+        <li>Se não tiver nenhum dos dois, jogue qualquer carta.</li>
+      </ol>
+      <p>Depois que todos jogarem uma carta, vence a mão:</p>
+      <ol>
+        <li>A carta mais alta do naipe forte do andar, se alguém jogou esse naipe.</li>
+        <li>Se ninguém jogou o naipe forte, a carta mais alta do naipe da vez.</li>
+      </ol>
+      <p>Quem vencer recolhe as cartas da mão e começa a próxima. Continuem até todos ficarem sem cartas.</p>
+      <div class="example"><span class="example-title">Exemplo</span>Copas é o naipe forte. A primeira pessoa joga 8 de ouros, então ouros é o naipe da vez. Quem tiver ouros deve jogar ouros. Quem não tiver ouros, mas tiver copas, deve jogar copas. Qualquer copas vence qualquer ouros; se ninguém jogar copas, vence o ouro mais alto.</div>
+      <p>Se uma carta for jogada fora dessas regras e o erro for percebido, a mesa pode corrigir a jogada ou anulá-la, conforme o combinado entre os jogadores.</p>
+    </section>
+
+    <section class="section" id="pontos">
+      <h2>5. Pontuação</h2>
+      <p>Compare, para cada pessoa, a aposta com a quantidade de mãos que ela realmente ganhou:</p>
+      <ul>
+        <li><strong>Acertou exatamente:</strong> ganha a aposta mais 3 pontos.</li>
+        <li><strong>Errou:</strong> perde 1 ponto por cada mão que ganhou naquele andar.</li>
+      </ul>
+      <div class="table-wrap"><table><thead><tr><th>Aposta</th><th>Mãos ganhas</th><th>Variação</th><th>Por quê?</th></tr></thead><tbody>
+        <tr><td>0</td><td>0</td><td class="score-good">+3</td><td>Acertou: 0 + bônus de 3</td></tr>
+        <tr><td>2</td><td>2</td><td class="score-good">+5</td><td>Acertou: 2 + bônus de 3</td></tr>
+        <tr><td>2</td><td>1</td><td class="score-bad">−1</td><td>Errou e ganhou 1 mão</td></tr>
+        <tr><td>2</td><td>3</td><td class="score-bad">−3</td><td>Errou e ganhou 3 mãos</td></tr>
+        <tr><td>0</td><td>3</td><td class="score-bad">−3</td><td>Errou e ganhou 3 mãos</td></tr>
+      </tbody></table></div>
+      <p>A pontuação pode ficar negativa. Some a variação de cada andar ao placar acumulado.</p>
+    </section>
+
+    <section class="section" id="fim">
+      <h2>6. Fim do jogo</h2>
+      <p>O jogo termina depois que o elevador volta do maior andar até o 1º andar. Vence quem tiver mais pontos acumulados. As regras não definem desempate; combinem com o grupo como resolver um empate antes de começar.</p>
+    </section>
+
+    <p class="footer">Elevador · regras do jogo · <a href="./index.html">Voltar ao anotador de pontos</a></p>
+  </main>
+</body>
+</html>
