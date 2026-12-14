@@ -555,8 +555,10 @@
       }
       function createScoreboardCanvas() {
         var ranking = game.players.map(function (player, index) { return { player: player, index: index }; }).sort(function (a, b) { return b.player.score - a.player.score || a.index - b.index; });
+        var generatedAt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date());
+        var currentFloorText = game.phase === 'finished' ? 'Andar atual: térreo · jogo concluído' : 'Andar atual: ' + currentFloor() + 'º andar';
         var width = 1080;
-        var headerHeight = 245;
+        var headerHeight = 296;
         var footerHeight = 110;
         var rowHeight = 78;
         var rowGap = 10;
@@ -603,9 +605,15 @@
         context.font = '800 42px ui-sans-serif, system-ui, sans-serif';
         context.fillText('Pontuação da partida', 68, 190);
         context.fillStyle = '#c7d2de';
-        context.font = '500 18px ui-sans-serif, system-ui, sans-serif';
+        context.font = '500 17px ui-sans-serif, system-ui, sans-serif';
+        context.fillText('Gerado em ' + generatedAt, 68, 222);
+        context.fillStyle = '#77d3bf';
+        context.font = '700 17px ui-sans-serif, system-ui, sans-serif';
+        context.fillText(currentFloorText, 68, 246);
+        context.fillStyle = '#c7d2de';
+        context.font = '500 15px ui-sans-serif, system-ui, sans-serif';
         var progressText = game.phase === 'finished' ? 'Jogo concluído' : game.history.length ? game.history.length + (game.history.length === 1 ? ' passagem concluída' : ' passagens concluídas') : 'A partida começou';
-        context.fillText(progressText + ' · ' + ranking.length + (ranking.length === 1 ? ' jogador' : ' jogadores'), 68, 222);
+        context.fillText(progressText + ' · ' + ranking.length + (ranking.length === 1 ? ' jogador' : ' jogadores'), 68, 270);
 
         var cardX = 56;
         var cardWidth = width - 112;
