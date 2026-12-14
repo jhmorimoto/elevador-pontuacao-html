@@ -117,6 +117,31 @@
     .history-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; background: #f6f8f9; border-radius: 8px; font-size: 11px; }
     .history-item strong { display: block; font-size: 12px; }
     .history-item span { color: var(--muted); }
+    .full-history { overflow: hidden; margin-top: 22px; }
+    .full-history-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 21px 24px 15px; }
+    .full-history-head h3 { margin: 0; }
+    .history-rounds { border-top: 1px solid var(--line); }
+    .history-round { border-bottom: 1px solid var(--line); }
+    .history-round:last-child { border-bottom: 0; }
+    .history-round summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; cursor: pointer; list-style: none; }
+    .history-round summary::-webkit-details-marker { display: none; }
+    .history-round summary:after { content: "+"; display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 auto; color: #5c6d7e; background: #f0f4f6; border-radius: 8px; font-weight: 750; }
+    .history-round[open] summary:after { content: "−"; }
+    .history-round-title { font-weight: 750; }
+    .history-round-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .history-round-body { padding: 0 24px 18px; }
+    .history-table-wrap { overflow-x: auto; }
+    .history-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .history-table th { padding: 8px 10px; color: var(--muted); background: #f6f8f9; text-align: left; text-transform: uppercase; letter-spacing: .05em; font-size: 10px; }
+    .history-table th:not(:first-child), .history-table td:not(:first-child) { text-align: center; }
+    .history-table td { padding: 8px 10px; border-bottom: 1px solid #edf0f2; }
+    .history-table tr:last-child td { border-bottom: 0; }
+    .history-table select { min-width: 60px; min-height: 36px; padding-top: 0; padding-bottom: 0; }
+    .history-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 13px; }
+    .history-validation { color: var(--muted); font-size: 11px; }
+    .history-validation.invalid { color: var(--red); }
+    .history-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 13px; }
+    .history-edit-actions .btn { min-height: 38px; }
     .setup-visual { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .setup-art { width: 118px; height: 128px; flex: 0 0 auto; }
     .setup-copy { max-width: 570px; }
@@ -183,6 +208,12 @@
       .setup-footer { align-items: flex-start; flex-direction: column; }
       .setup-footer .btn { width: 100%; }
       .floor-note { max-width: none; }
+      .full-history-head { padding: 18px 17px 13px; }
+      .history-round summary { padding: 12px 17px; }
+      .history-round-body { padding: 0 12px 15px; }
+      .history-tools { align-items: flex-start; flex-direction: column; }
+      .history-edit-actions { width: 100%; }
+      .history-edit-actions .btn { flex: 1; }
     }
     @media (max-width: 440px) {
       .entry-row { gap: 8px; padding: 9px; }
@@ -222,6 +253,8 @@
       var newGameButton = document.getElementById('new-game');
       var draftPlayers = ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'];
       var draftDealer = 0;
+      var editingHistoryIndex = null;
+      var historyEditDraft = null;
       var game = loadGame();
 
       function escapeHtml(value) {
@@ -332,7 +365,7 @@
         var sum = game.wins.reduce(function (total, value) { return total + (value === null ? 0 : value); }, 0);
         var valid = allEntered && sum === floor;
         var status = !allEntered ? 'Informe as mãos ganhas por cada jogador.' : sum === floor ? 'Total correto: todas as mãos foram distribuídas.' : 'A soma precisa ser ' + floor + '. Ajuste as mãos ganhas.';
-        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Mãos ganhas</h3><p class="phase-desc">Ao fim da rodada, registre quantas mãos cada pessoa levou.</p></div><span class="phase-number">Etapa 2 de 2</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(floor) + ' · apostas fechadas</strong><p>' + game.players.map(function (player, index) { return escapeHtml(player.name) + ' ' + game.bids[index]; }).join(' &nbsp;·&nbsp; ') + '</p></div><div class="entry-list">' + rows + '</div><div class="form-footer"><div class="sum-box">Mãos registradas<strong>' + sum + ' <span class="muted" style="font-size:12px;font-weight:600">de ' + floor + '</span></strong><span class="small">' + status + '</span></div><button class="btn btn-primary" type="button" data-action="review-round" ' + (!valid ? 'disabled' : '') + '>Conferir pontuação <span aria-hidden="true">→</span></button></div></div></section>';
+        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Mãos ganhas</h3><p class="phase-desc">Ao fim da rodada, registre quantas mãos cada pessoa levou.</p></div><span class="phase-number">Etapa 2 de 2</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(floor) + ' · apostas fechadas</strong><p>' + game.players.map(function (player, index) { return escapeHtml(player.name) + ' ' + game.bids[index]; }).join(' &nbsp;·&nbsp; ') + '</p></div><button class="btn btn-secondary" style="margin:-7px 0 15px" type="button" data-action="back-to-bids">Corrigir apostas</button><div class="entry-list">' + rows + '</div><div class="form-footer"><div class="sum-box">Mãos registradas<strong>' + sum + ' <span class="muted" style="font-size:12px;font-weight:600">de ' + floor + '</span></strong><span class="small">' + status + '</span></div><button class="btn btn-primary" type="button" data-action="review-round" ' + (!valid ? 'disabled' : '') + '>Conferir pontuação <span aria-hidden="true">→</span></button></div></div></section>';
       }
 
       function roundResults() {
@@ -348,7 +381,7 @@
         var lines = results.map(function (item) {
           return '<div class="result-row"><span><strong>' + escapeHtml(item.player.name) + '</strong></span><span>' + item.bet + '</span><span>' + item.won + '</span><span class="delta ' + (item.delta >= 0 ? 'positive' : 'negative') + '">' + (item.delta > 0 ? '+' : '') + item.delta + '</span></div>';
         }).join('');
-        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Confira o resultado</h3><p class="phase-desc">Acertou: aposta + 3 pontos. Errou: perde as mãos que ganhou.</p></div><span class="phase-number">Pontuação</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(currentFloor()) + '</strong><p>Revise as mãos antes de atualizar o placar.</p></div><div class="result-table"><div class="result-head"><span>Jogador</span><span>Aposta</span><span>Ganhou</span><span>Pontos</span></div>' + lines + '</div><div class="action-row"><button class="btn btn-secondary" type="button" data-action="back-to-wins">← Corrigir mãos</button><button class="btn btn-primary" type="button" data-action="finish-round">Atualizar placar <span aria-hidden="true">→</span></button></div></div></section>';
+        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Confira o resultado</h3><p class="phase-desc">Acertou: aposta + 3 pontos. Errou: perde as mãos que ganhou.</p></div><span class="phase-number">Pontuação</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(currentFloor()) + '</strong><p>Revise as mãos antes de atualizar o placar.</p></div><div class="result-table"><div class="result-head"><span>Jogador</span><span>Aposta</span><span>Ganhou</span><span>Pontos</span></div>' + lines + '</div><div class="action-row"><button class="btn btn-secondary" type="button" data-action="back-to-bids">Corrigir apostas</button><button class="btn btn-secondary" type="button" data-action="back-to-wins">Corrigir mãos</button><button class="btn btn-primary" type="button" data-action="finish-round">Atualizar placar <span aria-hidden="true">→</span></button></div></div></section>';
       }
 
       function renderScoreboard() {
@@ -358,16 +391,44 @@
         }).join('') + '</div></section>';
       }
       function renderHistory() {
-        if (!game.history.length) return '<section class="panel history"><h3>Rodadas anteriores</h3><p class="history-empty">O resultado de cada andar aparece aqui depois de atualizar o placar.</p></section>';
-        var items = game.history.slice().reverse().map(function (round) {
-          return '<div class="history-item"><div><strong>Rodada ' + round.number + ' · ' + floorLabel(round.floor) + '</strong><span>' + round.results.length + ' jogadores</span></div><span>deu: ' + escapeHtml(round.dealer) + '</span></div>';
-        }).join('');
-        return '<section class="panel history"><h3>Rodadas anteriores</h3><div class="history-list">' + items + '</div></section>';
+        var items = game.history.map(function (round, roundIndex) {
+          var editing = editingHistoryIndex === roundIndex;
+          var dealer = round.dealer || game.players[(game.firstDealer + roundIndex) % game.players.length].name;
+          var dealerIdx = Number.isInteger(round.dealerIndex) ? round.dealerIndex : (game.firstDealer + roundIndex) % game.players.length;
+          var draft = editing ? historyEditDraft : null;
+          var results = round.results.map(function (result, resultIndex) {
+            var playerIndex = Number.isInteger(result.playerIndex) ? result.playerIndex : resultIndex;
+            var playerName = game.players[playerIndex] ? game.players[playerIndex].name : result.name;
+            var bet = editing ? draft[resultIndex].bet : result.bet;
+            var won = editing ? draft[resultIndex].won : result.won;
+            if (editing) {
+              var betOptions = range(round.floor).map(function (value) { return '<option value="' + value + '" ' + (bet === value ? 'selected' : '') + '>' + value + '</option>'; }).join('');
+              var winOptions = range(round.floor).map(function (value) { return '<option value="' + value + '" ' + (won === value ? 'selected' : '') + '>' + value + '</option>'; }).join('');
+              return '<tr><td><strong>' + escapeHtml(playerName) + '</strong></td><td><label class="sr-only">Aposta de ' + escapeHtml(playerName) + '</label><select aria-label="Aposta de ' + escapeHtml(playerName) + ' na rodada ' + round.number + '" data-history-bid="' + roundIndex + ':' + playerIndex + '">' + betOptions + '</select></td><td><label class="sr-only">Mãos ganhas por ' + escapeHtml(playerName) + '</label><select aria-label="Mãos ganhas por ' + escapeHtml(playerName) + ' na rodada ' + round.number + '" data-history-wins="' + roundIndex + ':' + playerIndex + '">' + winOptions + '</select></td><td>—</td><td>—</td></tr>';
+            }
+            return '<tr><td><strong>' + escapeHtml(playerName) + '</strong></td><td>' + result.bet + '</td><td>' + result.won + '</td><td class="delta ' + (result.delta >= 0 ? 'positive' : 'negative') + '">' + (result.delta > 0 ? '+' : '') + result.delta + '</td><td>' + result.total + '</td></tr>';
+          }).join('');
+          var sumBids = draft ? draft.reduce(function (sum, result) { return sum + result.bet; }, 0) : 0;
+          var sumWins = draft ? draft.reduce(function (sum, result) { return sum + result.won; }, 0) : 0;
+          var isComplete = draft && draft.every(function (result) { return Number.isInteger(result.bet) && Number.isInteger(result.won) && result.bet >= 0 && result.bet <= round.floor && result.won >= 0 && result.won <= round.floor; });
+          var dealerResult = draft ? draft.find(function (result, resultIndex) {
+            var playerIndex = Number.isInteger(round.results[resultIndex].playerIndex) ? round.results[resultIndex].playerIndex : resultIndex;
+            return playerIndex === dealerIdx;
+          }) : null;
+          var bidsValid = isComplete && sumBids !== round.floor && !!dealerResult;
+          var winsValid = isComplete && sumWins === round.floor;
+          var canSave = bidsValid && winsValid;
+          var validation = !isComplete ? 'Preencha valores válidos para todos os jogadores.' : !bidsValid ? 'A soma das apostas deve ser diferente do andar e respeitar a restrição de quem dá as cartas.' : !winsValid ? 'A soma das mãos ganhas deve ser ' + round.floor + '.' : 'Apostas e mãos válidas.';
+          return '<details class="history-round" ' + (editing ? 'open' : '') + '><summary><span><span class="history-round-title">Rodada ' + round.number + ' · ' + floorLabel(round.floor) + '</span><span class="history-round-meta">Quem deu: ' + escapeHtml(dealer) + '</span></span></summary><div class="history-round-body"><div class="history-table-wrap"><table class="history-table"><thead><tr><th>Jogador</th><th>Aposta</th><th>Mãos</th><th>Pontos</th><th>Acumulado</th></tr></thead><tbody>' + results + '</tbody></table></div>' +
+            (editing ? '<div class="history-tools"><span class="history-validation ' + (canSave ? '' : 'invalid') + '">Apostas: ' + sumBids + ' / mãos: ' + sumWins + ' · ' + validation + '</span><div class="history-edit-actions"><button class="btn btn-secondary" type="button" data-action="cancel-history-edit">Cancelar</button><button class="btn btn-primary" type="button" data-action="save-history-edit" ' + (!canSave ? 'disabled' : '') + '>Salvar correção</button></div></div>' : '<div class="history-edit-actions"><button class="btn btn-secondary" type="button" data-action="edit-history" data-round-index="' + roundIndex + '">Editar valores desta rodada</button></div>') + '</div></details>';
+        }).reverse().join('');
+        return '<section class="panel full-history"><div class="full-history-head"><div><h3>Histórico de todos os andares</h3><span class="small subtle">' + game.history.length + ' de ' + game.rounds.length + ' rodadas registradas · abra uma rodada para conferir ou editar os valores</span></div></div>' +
+          (game.history.length ? '<div class="history-rounds">' + items + '</div>' : '<div class="history round-history-empty"><p class="history-empty" style="padding:0 24px 21px">As rodadas concluídas aparecerão aqui, com apostas, mãos e pontuação.</p></div>') + '</section>';
       }
       function renderActive() {
         newGameButton.hidden = false;
         var phase = game.phase === 'bids' ? renderBidPhase() : game.phase === 'play' ? renderPlayPhase() : renderReview();
-        app.innerHTML = '<div class="layout"><div class="main-column">' + renderHero() + phase + '</div><aside class="side-column">' + renderScoreboard() + renderHistory() + '</aside></div><p class="footer-line">Seus dados ficam salvos neste navegador.</p>';
+        app.innerHTML = '<div class="layout"><div class="main-column">' + renderHero() + phase + '</div><aside class="side-column">' + renderScoreboard() + '</aside></div>' + renderHistory() + '<p class="footer-line">Seus dados ficam salvos neste navegador.</p>';
       }
       function renderFinished() {
         newGameButton.hidden = false;
@@ -375,8 +436,7 @@
         var rows = ranking.map(function (entry, index) {
           return '<div class="podium-row"><span class="rank">' + (index + 1) + '</span><span class="podium-name">' + escapeHtml(entry.player.name) + '</span><span class="podium-score">' + entry.player.score + ' <span class="small muted">pts</span></span></div>';
         }).join('');
-        var history = renderHistory();
-        app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' rodadas foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div></section></div><aside class="side-column">' + history + '<section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div><p class="footer-line">Elevador · anotador de pontos</p>';
+        app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' rodadas foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div></section></div><aside class="side-column"><section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div>' + renderHistory() + '<p class="footer-line">Elevador · anotador de pontos</p>';
       }
       function render() {
         if (!game) renderSetup();
@@ -424,7 +484,8 @@
           number: game.roundIndex + 1,
           floor: currentFloor(),
           dealer: game.players[dealerIndex()].name,
-          results: results.map(function (item) { return { name: item.player.name, bet: item.bet, won: item.won, delta: item.delta, total: game.players[item.index].score }; })
+          dealerIndex: dealerIndex(),
+          results: results.map(function (item) { return { playerIndex: item.index, name: item.player.name, bet: item.bet, won: item.won, delta: item.delta, total: game.players[item.index].score }; })
         });
         game.roundIndex += 1;
         if (game.roundIndex >= game.rounds.length) game.phase = 'finished';
@@ -435,11 +496,67 @@
         }
         saveGame(); render();
       }
+      function beginHistoryEdit(roundIndex) {
+        var round = game.history[roundIndex];
+        if (!round) return;
+        editingHistoryIndex = roundIndex;
+        historyEditDraft = round.results.map(function (result, resultIndex) {
+          return {
+            playerIndex: Number.isInteger(result.playerIndex) ? result.playerIndex : resultIndex,
+            bet: Number(result.bet),
+            won: Number(result.won)
+          };
+        });
+        render();
+      }
+      function saveHistoryEdit() {
+        var roundIndex = editingHistoryIndex;
+        var round = game.history[roundIndex];
+        if (!round || !historyEditDraft) return;
+        var floor = round.floor;
+        var dealerIndexForRound = Number.isInteger(round.dealerIndex) ? round.dealerIndex : (game.firstDealer + roundIndex) % game.players.length;
+        var sumBids = historyEditDraft.reduce(function (sum, item) { return sum + item.bet; }, 0);
+        var sumWins = historyEditDraft.reduce(function (sum, item) { return sum + item.won; }, 0);
+        var dealerResult = historyEditDraft.find(function (item) { return item.playerIndex === dealerIndexForRound; });
+        var validValues = historyEditDraft.every(function (item) {
+          return Number.isInteger(item.bet) && item.bet >= 0 && item.bet <= floor && Number.isInteger(item.won) && item.won >= 0 && item.won <= floor;
+        });
+        if (!validValues || !dealerResult || sumBids === floor || sumWins !== floor) return;
+        round.results = historyEditDraft.map(function (item) {
+          return {
+            playerIndex: item.playerIndex,
+            name: game.players[item.playerIndex].name,
+            bet: item.bet,
+            won: item.won,
+            delta: item.won === item.bet ? item.bet + 3 : -item.won,
+            total: 0
+          };
+        });
+        var scores = game.players.map(function () { return 0; });
+        game.history.forEach(function (historyRound) {
+          historyRound.results.forEach(function (result, resultIndex) {
+            var playerIndex = Number.isInteger(result.playerIndex) ? result.playerIndex : resultIndex;
+            if (!game.players[playerIndex]) return;
+            result.playerIndex = playerIndex;
+            result.name = game.players[playerIndex].name;
+            result.delta = result.won === result.bet ? result.bet + 3 : -result.won;
+            scores[playerIndex] += result.delta;
+            result.total = scores[playerIndex];
+          });
+        });
+        game.players.forEach(function (player, index) { player.score = scores[index]; });
+        editingHistoryIndex = null;
+        historyEditDraft = null;
+        saveGame();
+        render();
+      }
       function resetGame() {
         if (!window.confirm('Começar um novo jogo? O placar atual será apagado.')) return;
         game = null;
         draftPlayers = ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'];
         draftDealer = 0;
+        editingHistoryIndex = null;
+        historyEditDraft = null;
         saveGame(); render();
       }
 
@@ -466,6 +583,22 @@
           game.wins[Number(winsIndex)] = event.target.value === '' ? null : Number(event.target.value);
           saveGame(); render();
         }
+        var historyBid = event.target.getAttribute('data-history-bid');
+        if (historyBid !== null) {
+          var bidParts = historyBid.split(':');
+          var bidPlayerIndex = Number(bidParts[1]);
+          var bidDraftIndex = historyEditDraft.findIndex(function (item) { return item.playerIndex === bidPlayerIndex; });
+          if (bidDraftIndex >= 0) historyEditDraft[bidDraftIndex].bet = Number(event.target.value);
+          render();
+        }
+        var historyWins = event.target.getAttribute('data-history-wins');
+        if (historyWins !== null) {
+          var winsParts = historyWins.split(':');
+          var winsPlayerIndex = Number(winsParts[1]);
+          var winsDraftIndex = historyEditDraft.findIndex(function (item) { return item.playerIndex === winsPlayerIndex; });
+          if (winsDraftIndex >= 0) historyEditDraft[winsDraftIndex].won = Number(event.target.value);
+          render();
+        }
       });
       app.addEventListener('click', function (event) {
         var button = event.target.closest('[data-action]');
@@ -479,7 +612,11 @@
         else if (action === 'close-bids') closeBids();
         else if (action === 'review-round') reviewRound();
         else if (action === 'back-to-wins') { game.phase = 'play'; saveGame(); render(); }
+        else if (action === 'back-to-bids') { game.phase = 'bids'; saveGame(); render(); }
         else if (action === 'finish-round') finishRound();
+        else if (action === 'edit-history') beginHistoryEdit(Number(button.getAttribute('data-round-index')));
+        else if (action === 'cancel-history-edit') { editingHistoryIndex = null; historyEditDraft = null; render(); }
+        else if (action === 'save-history-edit') saveHistoryEdit();
         else if (action === 'new-game') resetGame();
       });
       newGameButton.addEventListener('click', resetGame);
