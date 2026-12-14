@@ -281,7 +281,7 @@
         </svg>
         <div><h1>Elevador</h1><p>Anotador de pontos</p></div>
       </div>
-      <div class="top-actions"><span class="top-note">Um andar de cada vez.</span><div class="font-zoom-controls" role="group" aria-label="Zoom da fonte"><button id="font-zoom-out" type="button" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte">A−</button><span id="font-zoom-status" class="font-zoom-status" aria-live="polite">100%</span><button id="font-zoom-in" type="button" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte">A+</button></div><button id="new-game" class="btn btn-quiet" type="button" hidden>Novo jogo</button></div>
+      <div class="top-actions"><span class="top-note">Um andar de cada vez.</span><div class="font-zoom-controls" role="group" aria-label="Zoom da fonte"><button id="font-zoom-out" type="button" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte">A−</button><span id="font-zoom-status" class="font-zoom-status" aria-live="polite">100%</span><button id="font-zoom-reset" type="button" aria-label="Restaurar zoom da fonte a 100%" title="Restaurar para 100%">↺</button><button id="font-zoom-in" type="button" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte">A+</button></div><button id="new-game" class="btn btn-quiet" type="button" hidden>Novo jogo</button></div>
     </div>
   </header>
   <main id="app" class="page" aria-live="polite"></main>
@@ -297,6 +297,7 @@
       var newGameButton = document.getElementById('new-game');
       var fontZoomOutButton = document.getElementById('font-zoom-out');
       var fontZoomInButton = document.getElementById('font-zoom-in');
+      var fontZoomResetButton = document.getElementById('font-zoom-reset');
       var fontZoomStatus = document.getElementById('font-zoom-status');
       var draftPlayers = ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'];
       var draftDealer = 0;
@@ -334,6 +335,7 @@
         fontZoomStatus.textContent = Math.round(fontScale * 100) + '%';
         fontZoomOutButton.disabled = fontScale <= FONT_SCALE_MIN;
         fontZoomInButton.disabled = fontScale >= FONT_SCALE_MAX;
+        fontZoomResetButton.disabled = Math.abs(fontScale - 1) < 0.001;
         if (persist) {
           try { localStorage.setItem(FONT_SCALE_KEY, String(fontScale)); } catch (error) { /* preferências opcionais */ }
         }
@@ -772,6 +774,7 @@
       newGameButton.addEventListener('click', resetGame);
       fontZoomOutButton.addEventListener('click', function () { applyFontScale(fontScale - 0.1, true); });
       fontZoomInButton.addEventListener('click', function () { applyFontScale(fontScale + 0.1, true); });
+      fontZoomResetButton.addEventListener('click', function () { applyFontScale(1, true); });
       applyFontScale(fontScale, false);
       render();
     }());
