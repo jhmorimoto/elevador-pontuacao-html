@@ -122,6 +122,11 @@
     .score-head-copy { display: grid; gap: 2px; }
     .score-edit-btn { padding: 4px 0 4px 8px; color: var(--teal); background: transparent; border: 0; font-size: calc(10px * var(--font-scale)); font-weight: 750; white-space: nowrap; }
     .score-edit-btn:hover { color: #126f60; text-decoration: underline; }
+    .score-share-actions { display: grid; gap: 6px; margin-top: 14px; }
+    .score-share-actions .btn { width: 100%; min-height: 40px; }
+    .score-share-actions .btn-secondary { min-height: 34px; color: #687789; background: transparent; border-color: transparent; }
+    .score-share-actions .btn-secondary:hover { color: #34465a; background: #f2f5f6; }
+    .share-feedback { margin: 8px 0 0; color: var(--muted); text-align: center; font-size: calc(11px * var(--font-scale)); }
     .game-name-editor { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px; background: #f6f8f9; border: 1px solid var(--line); border-radius: 10px; }
     .game-name-field { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: center; gap: 7px; color: var(--muted); font-size: calc(10px * var(--font-scale)); font-weight: 700; }
     .game-name-field input { width: 100%; min-width: 0; min-height: 36px; padding: 0 9px; color: var(--ink); background: #fff; border: 1px solid #d5dde3; border-radius: 8px; outline: none; font-size: calc(12px * var(--font-scale)); font-weight: 650; }
@@ -503,7 +508,221 @@
               : place === 2 ? '<span class="score-place medal" role="img" aria-label="Terceiro lugar, medalha de bronze">🥉</span>'
                 : '<span class="score-place">' + (place + 1) + '</span>';
           return '<div class="score-row ' + rankClass + '">' + marker + '<div class="score-person"><span class="avatar">' + initials(entry.player.name) + '</span><span class="score-name">' + escapeHtml(entry.player.name) + '</span></div><span class="score-value">' + entry.player.score + '</span></div>';
-        }).join('') + '</div></section>';
+        }).join('') + '</div>' + renderShareActions() + '</section>';
+      }
+      function renderShareActions() {
+        return '<div class="score-share-actions"><button class="btn btn-primary" type="button" data-action="share-scoreboard">Compartilhar placar</button><button class="btn btn-secondary" type="button" data-action="download-scoreboard">Baixar imagem</button></div><p id="score-share-feedback" class="share-feedback" role="status" hidden></p>';
+      }
+      function drawRoundedRect(context, x, y, width, height, radius, fill, stroke) {
+        context.beginPath();
+        context.moveTo(x + radius, y);
+        context.lineTo(x + width - radius, y);
+        context.quadraticCurveTo(x + width, y, x + width, y + radius);
+        context.lineTo(x + width, y + height - radius);
+        context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        context.lineTo(x + radius, y + height);
+        context.quadraticCurveTo(x, y + height, x, y + height - radius);
+        context.lineTo(x, y + radius);
+        context.quadraticCurveTo(x, y, x + radius, y);
+        context.closePath();
+        if (fill) { context.fillStyle = fill; context.fill(); }
+        if (stroke) { context.strokeStyle = stroke; context.stroke(); }
+      }
+      function drawScoreMedal(context, centerX, centerY, place) {
+        var palette = place === 0 ? { medal: '#f0c65e', edge: '#b27e1e', ribbon: '#d97358' }
+          : place === 1 ? { medal: '#cbd5de', edge: '#8797a6', ribbon: '#60819d' }
+            : { medal: '#cf8e67', edge: '#935b38', ribbon: '#64819a' };
+        context.fillStyle = palette.ribbon;
+        context.beginPath();
+        context.moveTo(centerX - 11, centerY + 5);
+        context.lineTo(centerX + 11, centerY + 5);
+        context.lineTo(centerX + 18, centerY + 28);
+        context.lineTo(centerX, centerY + 22);
+        context.lineTo(centerX - 18, centerY + 28);
+        context.closePath();
+        context.fill();
+        context.beginPath();
+        context.arc(centerX, centerY, 21, 0, Math.PI * 2);
+        context.fillStyle = palette.medal;
+        context.fill();
+        context.lineWidth = 3;
+        context.strokeStyle = palette.edge;
+        context.stroke();
+        context.fillStyle = '#fff';
+        context.font = '800 20px ui-sans-serif, system-ui, sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(String(place + 1), centerX, centerY + 1);
+      }
+      function fitCanvasText(context, text, maxWidth) {
+        var value = String(text);
+        while (value.length > 1 && context.measureText(value).width > maxWidth) value = value.slice(0, -2) + '…';
+        return value;
+      }
+      function createScoreboardCanvas() {
+        var ranking = game.players.map(function (player, index) { return { player: player, index: index }; }).sort(function (a, b) { return b.player.score - a.player.score || a.index - b.index; });
+        var width = 1080;
+        var headerHeight = 245;
+        var footerHeight = 110;
+        var rowHeight = 78;
+        var rowGap = 10;
+        var cardHeight = 76 + ranking.length * rowHeight + (ranking.length - 1) * rowGap;
+        var height = Math.max(900, headerHeight + cardHeight + footerHeight);
+        var freeSpace = height - headerHeight - footerHeight - cardHeight;
+        var cardTop = headerHeight + Math.max(18, freeSpace / 2);
+        var canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        var context = canvas.getContext('2d');
+        context.fillStyle = '#f1f4f5';
+        context.fillRect(0, 0, width, height);
+        var headerGradient = context.createLinearGradient(0, 0, width, headerHeight);
+        headerGradient.addColorStop(0, '#142338');
+        headerGradient.addColorStop(1, '#203a55');
+        context.fillStyle = headerGradient;
+        context.fillRect(0, 0, width, headerHeight);
+        context.strokeStyle = 'rgba(255,255,255,.08)';
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(width - 80, -20, 170, 0, Math.PI * 2);
+        context.arc(width - 80, -20, 215, 0, Math.PI * 2);
+        context.stroke();
+
+        drawRoundedRect(context, 64, 42, 48, 48, 12, '#29435e', '#506781');
+        context.strokeStyle = '#f6f7f6';
+        context.lineWidth = 3;
+        context.strokeRect(78, 53, 20, 27);
+        context.beginPath();
+        context.moveTo(88, 54); context.lineTo(88, 79);
+        context.moveTo(81, 60); context.lineTo(85, 60); context.lineTo(85, 73);
+        context.moveTo(91, 60); context.lineTo(95, 60); context.lineTo(95, 73);
+        context.stroke();
+        context.fillStyle = '#fff';
+        context.textAlign = 'left';
+        context.textBaseline = 'alphabetic';
+        context.font = '800 25px ui-sans-serif, system-ui, sans-serif';
+        context.fillText('ELEVADOR', 128, 72);
+        context.fillStyle = '#77d3bf';
+        context.font = '800 16px ui-sans-serif, system-ui, sans-serif';
+        context.fillText(game.phase === 'finished' ? 'CLASSIFICAÇÃO FINAL' : 'PLACAR GERAL', 68, 137);
+        context.fillStyle = '#fff';
+        context.font = '800 42px ui-sans-serif, system-ui, sans-serif';
+        context.fillText('Pontuação da partida', 68, 190);
+        context.fillStyle = '#c7d2de';
+        context.font = '500 18px ui-sans-serif, system-ui, sans-serif';
+        var progressText = game.phase === 'finished' ? 'Jogo concluído' : game.history.length ? game.history.length + (game.history.length === 1 ? ' passagem concluída' : ' passagens concluídas') : 'A partida começou';
+        context.fillText(progressText + ' · ' + ranking.length + (ranking.length === 1 ? ' jogador' : ' jogadores'), 68, 222);
+
+        var cardX = 56;
+        var cardWidth = width - 112;
+        context.shadowColor = 'rgba(20,35,56,.12)';
+        context.shadowBlur = 28;
+        context.shadowOffsetY = 12;
+        drawRoundedRect(context, cardX, cardTop, cardWidth, cardHeight, 24, '#fff', '#e1e7eb');
+        context.shadowColor = 'transparent';
+        context.shadowBlur = 0;
+        context.shadowOffsetY = 0;
+        context.fillStyle = '#718092';
+        context.font = '800 14px ui-sans-serif, system-ui, sans-serif';
+        context.textAlign = 'left';
+        context.fillText('JOGADORES', cardX + 30, cardTop + 36);
+        context.textAlign = 'right';
+        context.fillText('PONTOS', cardX + cardWidth - 30, cardTop + 36);
+
+        ranking.forEach(function (entry, place) {
+          var rowY = cardTop + 54 + place * (rowHeight + rowGap);
+          var rowX = cardX + 20;
+          var innerWidth = cardWidth - 40;
+          var rowFill = place === 0 ? '#fff8e8' : place === 1 ? '#f3f6f7' : '#fbfcfd';
+          var rowStroke = place === 0 ? '#f0d99e' : place === 1 ? '#e1e6e9' : '#edf0f2';
+          drawRoundedRect(context, rowX, rowY, innerWidth, rowHeight, 14, rowFill, rowStroke);
+          var centerX = rowX + 42;
+          var centerY = rowY + 34;
+          if (place < 3) drawScoreMedal(context, centerX, centerY, place);
+          else {
+            context.beginPath();
+            context.arc(centerX, centerY, 19, 0, Math.PI * 2);
+            context.fillStyle = '#edf1f3';
+            context.fill();
+            context.fillStyle = '#687789';
+            context.font = '800 17px ui-sans-serif, system-ui, sans-serif';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(String(place + 1), centerX, centerY);
+          }
+          context.textAlign = 'left';
+          context.textBaseline = 'middle';
+          context.fillStyle = place < 2 ? '#243749' : '#405263';
+          context.font = (place === 0 ? '800 30px ' : '700 28px ') + 'ui-sans-serif, system-ui, sans-serif';
+          context.fillText(fitCanvasText(context, entry.player.name, 570), rowX + 88, rowY + rowHeight / 2);
+          context.textAlign = 'right';
+          context.fillStyle = place === 0 ? '#75530f' : '#243749';
+          context.font = (place === 0 ? '850 32px ' : '800 30px ') + 'ui-sans-serif, system-ui, sans-serif';
+          context.fillText(String(entry.player.score) + ' pts', rowX + innerWidth - 24, rowY + rowHeight / 2);
+        });
+
+        context.fillStyle = '#758395';
+        context.textAlign = 'center';
+        context.textBaseline = 'alphabetic';
+        context.font = '600 16px ui-sans-serif, system-ui, sans-serif';
+        context.fillText('Placar do jogo Elevador', width / 2, height - 54);
+        context.fillStyle = '#9aa5b1';
+        context.font = '500 13px ui-sans-serif, system-ui, sans-serif';
+        context.fillText('Compartilhado pelos jogadores', width / 2, height - 30);
+        return canvas;
+      }
+      function canvasPngBlob(canvas) {
+        var data = canvas.toDataURL('image/png').split(',')[1];
+        var binary = atob(data);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        return new Blob([bytes], { type: 'image/png' });
+      }
+      function setShareFeedback(message) {
+        var feedback = document.getElementById('score-share-feedback');
+        if (!feedback) return;
+        feedback.textContent = message;
+        feedback.hidden = !message;
+      }
+      function downloadScoreImage(blob) {
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = 'placar-elevador.png';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      function shareScoreboard(downloadOnly) {
+        if (!game) return;
+        var imageBlob = canvasPngBlob(createScoreboardCanvas());
+        if (downloadOnly) {
+          downloadScoreImage(imageBlob);
+          setShareFeedback('Imagem do placar baixada.');
+          return;
+        }
+        var imageFile = typeof File === 'function' ? new File([imageBlob], 'placar-elevador.png', { type: 'image/png' }) : null;
+        var shareSupported = false;
+        try { shareSupported = !!(imageFile && navigator.share && navigator.canShare && navigator.canShare({ files: [imageFile] })); } catch (error) { shareSupported = false; }
+        if (shareSupported) {
+          try {
+            navigator.share({ files: [imageFile], title: 'Placar do Elevador', text: 'Placar geral da partida.' }).then(function () {
+              setShareFeedback('Imagem compartilhada.');
+            }).catch(function (error) {
+              if (error && error.name !== 'AbortError') {
+                downloadScoreImage(imageBlob);
+                setShareFeedback('Não foi possível compartilhar; a imagem foi baixada.');
+              }
+            });
+          } catch (error) {
+            downloadScoreImage(imageBlob);
+            setShareFeedback('Não foi possível compartilhar; a imagem foi baixada.');
+          }
+        } else {
+          downloadScoreImage(imageBlob);
+          setShareFeedback('Compartilhamento indisponível neste navegador; a imagem foi baixada.');
+        }
       }
       function renderHistory() {
         var items = game.history.map(function (round, roundIndex) {
@@ -560,7 +779,7 @@
                 : '<span class="rank">' + (index + 1) + '</span>';
           return '<div class="podium-row ' + placeClass + '">' + marker + '<span class="podium-name">' + escapeHtml(entry.player.name) + '</span><span class="podium-score">' + entry.player.score + ' <span class="small muted">pts</span></span></div>';
         }).join('');
-        app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' passagens foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div></section></div><aside class="side-column"><section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div>' + renderHistory() + '<p class="footer-line">Elevador · anotador de pontos · <a href="https://jhmorimoto.github.io/elevador-pontuacao-html/regras.html">Regras completas</a></p>';
+        app.innerHTML = '<div class="layout"><div class="main-column"><section class="final-banner"><p class="eyebrow">Fim de jogo</p><h2>O elevador chegou ao térreo.</h2><p style="margin:0;color:#c3cfdb">Todas as ' + game.rounds.length + ' passagens foram concluídas.</p></section><section class="panel panel-pad"><h3>Classificação final</h3><div class="podium">' + rows + '</div>' + renderShareActions() + '</section></div><aside class="side-column"><section class="panel score-panel"><h3>Próxima partida?</h3><p class="small subtle">Inicie outro jogo para começar um novo placar.</p><button class="btn btn-primary" style="width:100%" type="button" data-action="new-game">Novo jogo</button></section></aside></div>' + renderHistory() + '<p class="footer-line">Elevador · anotador de pontos · <a href="https://jhmorimoto.github.io/elevador-pontuacao-html/regras.html">Regras completas</a></p>';
       }
       function render() {
         if (!game) renderSetup();
@@ -780,6 +999,8 @@
         else if (action === 'edit-game-names') beginGameNameEdit();
         else if (action === 'cancel-game-names') { editingGameNames = false; gameNameDraft = null; render(); }
         else if (action === 'save-game-names') saveGameNames();
+        else if (action === 'share-scoreboard') shareScoreboard(false);
+        else if (action === 'download-scoreboard') shareScoreboard(true);
         else if (action === 'edit-history') beginHistoryEdit(Number(button.getAttribute('data-round-index')));
         else if (action === 'cancel-history-edit') { editingHistoryIndex = null; historyEditDraft = null; render(); }
         else if (action === 'save-history-edit') saveHistoryEdit();
