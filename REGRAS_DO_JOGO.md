@@ -40,9 +40,11 @@ Antes de jogar, cada pessoa aposta quantas mãos acredita que vai ganhar. A apos
 
 A pessoa à esquerda de quem dá as cartas aposta primeiro. As apostas seguem no sentido horário, e quem dá as cartas aposta por último.
 
-**Regra da última aposta:** a soma das apostas não pode ser igual ao número do andar. Assim, pelo menos uma pessoa não conseguirá cumprir sua aposta.
+**Regra da última aposta:** a soma pode ficar abaixo ou acima do número do andar. A única soma proibida é ser exatamente igual ao andar. Assim, pelo menos uma pessoa não conseguirá cumprir sua aposta.
 
 **Exemplo válido no 5º andar:** A aposta 2, B aposta 0 e quem dá aposta 1. A soma é 3, diferente de 5.
+
+**A soma também pode passar do andar:** no 5º andar, A aposta 4, B aposta 3 e quem dá aposta 0. A soma é 7. Como 7 é diferente de 5, as apostas são válidas.
 
 **Exemplo inválido no 5º andar:** A aposta 2 e B aposta 1. Quem dá não pode apostar 2, porque 2 + 1 + 2 = 5. Quem dá pode escolher outro valor: 0, 1, 3, 4 ou 5.
 
