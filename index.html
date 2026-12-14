@@ -489,14 +489,6 @@
           return { index: index, player: player, won: won, bet: bet, delta: delta };
         });
       }
-      function renderReview() {
-        var results = roundResults();
-        var lines = results.map(function (item) {
-          return '<div class="result-row"><span><strong>' + escapeHtml(item.player.name) + '</strong></span><span>' + item.bet + '</span><span>' + item.won + '</span><span class="delta ' + (item.delta >= 0 ? 'positive' : 'negative') + '">' + (item.delta > 0 ? '+' : '') + item.delta + '</span></div>';
-        }).join('');
-        return '<section class="panel"><div class="panel-head"><div><h3 class="phase-title">Confira o resultado</h3><p class="phase-desc">Acertou: aposta + 3 pontos. Errou: perde as mãos que ganhou.</p></div><span class="phase-number">Pontuação</span></div><div class="panel-body"><div class="round-summary"><strong>' + floorLabel(currentFloor()) + '</strong><p>Revise as mãos antes de atualizar o placar.</p></div><div class="result-table"><div class="result-head"><span>Jogador</span><span>Aposta</span><span>Ganhou</span><span>Pontos</span></div>' + lines + '</div><div class="action-row"><button class="btn btn-secondary" type="button" data-action="back-to-bids">Corrigir apostas</button><button class="btn btn-secondary" type="button" data-action="back-to-wins">Corrigir mãos</button><button class="btn btn-primary" type="button" data-action="finish-round">Atualizar placar <span aria-hidden="true">→</span></button></div></div></section>';
-      }
-
       function renderScoreboard() {
         var players = game.players.map(function (player, index) { return { player: player, index: index }; }).sort(function (a, b) { return b.player.score - a.player.score || a.index - b.index; });
         var editor = editingGameNames ? '<div class="game-name-editor">' + game.players.map(function (player, index) {
@@ -767,7 +759,7 @@
       }
       function renderActive() {
         newGameButton.hidden = false;
-        var phase = game.phase === 'bids' ? renderBidPhase() : game.phase === 'play' ? renderPlayPhase() : renderReview();
+        var phase = game.phase === 'bids' ? renderBidPhase() : renderPlayPhase();
         app.innerHTML = '<div class="layout"><div class="main-column">' + renderHero() + phase + '</div><aside class="side-column">' + renderScoreboard() + '</aside></div>' + renderHistory() + '<p class="footer-line">Seus dados ficam salvos neste navegador. · <a href="https://jhmorimoto.github.io/elevador-pontuacao-html/regras.html">Regras completas</a></p>';
       }
       function renderFinished() {
@@ -819,8 +811,7 @@
         if (!game.wins.every(function (value) { return Number.isInteger(value) && value >= 0 && value <= currentFloor(); })) return;
         var sum = game.wins.reduce(function (total, value) { return total + value; }, 0);
         if (sum !== currentFloor()) return;
-        game.phase = 'review';
-        saveGame(); render();
+        finishRound();
       }
       function finishRound() {
         var results = roundResults();
@@ -997,7 +988,6 @@
         else if (action === 'review-round') reviewRound();
         else if (action === 'back-to-wins') { game.phase = 'play'; saveGame(); render(); }
         else if (action === 'back-to-bids') { game.phase = 'bids'; saveGame(); render(); }
-        else if (action === 'finish-round') finishRound();
         else if (action === 'edit-game-names') beginGameNameEdit();
         else if (action === 'cancel-game-names') { editingGameNames = false; gameNameDraft = null; render(); }
         else if (action === 'save-game-names') saveGameNames();
@@ -1060,7 +1050,14 @@
       fontZoomInButton.addEventListener('click', function () { applyFontScale(fontScale + 0.1, true); });
       fontZoomResetButton.addEventListener('click', function () { applyFontScale(FONT_SCALE_DEFAULT, true); });
       applyFontScale(fontScale, false);
-      render();
+      if (game && game.phase === 'review') {
+        reviewRound();
+        if (game && game.phase === 'review') {
+          game.phase = 'play';
+          saveGame();
+          render();
+        }
+      } else render();
     }());
   </script>
 </body>
